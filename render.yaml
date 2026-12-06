@@ -13,7 +13,7 @@ databases:
   - name: doable-db
     databaseName: doable
     user: doable
-    plan: starter   # bump to standard for >50 users
+    plan: basic-256mb   # bump to standard for >50 users
     postgresMajorVersion: 16
     ipAllowList: []   # internal-only
 
@@ -23,7 +23,7 @@ services:
     name: doable-api
     runtime: image
     image:
-      url: ghcr.io/doable-me/doable-api:latest
+      url: ghcr.io/kxaofficial/doable-api:latest
     plan: starter   # 512MB — bump to standard (2GB) for >25 users
     region: oregon
     healthCheckPath: /health
@@ -88,7 +88,7 @@ services:
     name: doable-ws
     runtime: image
     image:
-      url: ghcr.io/doable-me/doable-ws:latest
+      url: ghcr.io/kxaofficial/doable-ws:latest
     plan: starter
     region: oregon
     envVars:
@@ -105,7 +105,7 @@ services:
     name: doable-web
     runtime: image
     image:
-      url: ghcr.io/doable-me/doable-web:latest
+      url: ghcr.io/kxaofficial/doable-web:latest
     plan: starter
     region: oregon
     envVars:
