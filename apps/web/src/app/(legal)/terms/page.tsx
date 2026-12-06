@@ -128,7 +128,7 @@ export default function TermsPage() {
         </a>
         . Use of the open-source codebase is governed by the MIT License, not
         these Terms. These Terms apply to your use of the hosted Service at
-        kxaibot.com and kxaibot.com.
+        kxaibot.com.
       </p>
 
       <h2>8. Third-Party Services</h2>
