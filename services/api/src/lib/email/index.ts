@@ -1,6 +1,6 @@
-/**
+/**Doable <noreply@doable.me>
  * Email Service — Main Entry Point
- *
+ *Kxai bot <kxa.official.support@gmail.com>
  * Provider-abstracted email with database-backed queue.
  *
  * Configuration priority:
