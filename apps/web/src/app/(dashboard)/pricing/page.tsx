@@ -127,7 +127,7 @@ export default function PricingPage() {
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-10">
-          Need more? <a href="mailto:hello@doable.me" className="underline hover:text-foreground">Contact us</a> for Enterprise pricing.
+          Need more? <a href="mailto:kxa.official.support@gmail.com" className="underline hover:text-foreground">Contact us</a> for Enterprise pricing.
         </p>
       </div>
     </div>
