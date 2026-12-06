@@ -17,6 +17,7 @@ const linkColumns = [
       { label: "Documentation", href: "/help" },
       { label: "GitHub", href: "https://github.com/kxaofficial/Doable" },
       { label: "Support", href: "/contact" },
+      { label: "Open source licenses", href: "/open-source" },
     ],
   },
   {
