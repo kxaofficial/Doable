@@ -1,15 +1,6 @@
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Acceptable Use Policy | Kxai bot",
-  description: "Rules for using the Kxai bot platform responsibly.",
-};
-
-export default function AcceptableUsePage() {
-  return (
-    <>
-      <h1>Acceptable Use Policy</h1>
-      <p className="text-sm text-gray-500">
+Doable Works( LLC)?github.com/kxaofficial/Doableexport default function AcceptableUsePage() {
+KXAI BOT    <>
+Kxai bot      <p className="text-sm text-gray-500">
         <strong>Last updated:</strong> April 27, 2026
       </p>
 
