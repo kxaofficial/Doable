@@ -20,6 +20,7 @@ export default function AuthLayout({
           {/* Branding */}
           <div className="mb-8 text-center">
             <a href="/" className="inline-flex items-center gap-1">
+              <img src="/CA20044D-B243-410B-9E14-A2A8F65B41FB.png" alt="Kxai bot" className="mr-2 h-10 w-10 object-contain" />
               <span className="text-3xl font-bold tracking-tight text-[hsl(var(--foreground))]">
                 Kxai bot
               </span>
