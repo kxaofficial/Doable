@@ -40,7 +40,7 @@ export default function TermsPage() {
         credentials confidential. You are responsible for all activity that
         occurs under your account. Notify us immediately of any unauthorized
         access at{" "}
-        <a href="mailto:security@doable.me">security@doable.me</a>.
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>.
       </p>
 
       <h2>3. Subscriptions and Billing</h2>
@@ -120,15 +120,15 @@ export default function TermsPage() {
         The Kxai bot software is also available as open source under the MIT
         License at{" "}
         <a
-          href="https://github.com/doable-me/doable"
+          href="https://github.com/kxaofficial/Doable"
           target="_blank"
           rel="noopener noreferrer"
         >
-          github.com/doable-me/doable
+          github.com/kxaofficial/Doable
         </a>
         . Use of the open-source codebase is governed by the MIT License, not
         these Terms. These Terms apply to your use of the hosted Service at
-        doable.me and dev.doable.me.
+        kxaibot.com and kxaibot.com.
       </p>
 
       <h2>8. Third-Party Services</h2>
@@ -168,7 +168,7 @@ export default function TermsPage() {
 
       <h2>12. Limitation of Liability</h2>
       <p>
-        TO THE MAXIMUM EXTENT PERMITTED BY LAW, DOABLE WORKS LLC AND ITS
+        TO THE MAXIMUM EXTENT PERMITTED BY LAW, KXAI BOT AND ITS
         AFFILIATES, OFFICERS, EMPLOYEES, AGENTS, AND PARTNERS WILL NOT BE LIABLE
         FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE
         DAMAGES, OR ANY LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL, ARISING OUT
@@ -210,13 +210,13 @@ export default function TermsPage() {
       <h2>16. Contact</h2>
       <p>
         Questions about these Terms? Contact us at{" "}
-        <a href="mailto:legal@doable.me">legal@doable.me</a> or via our{" "}
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a> or via our{" "}
         <a href="/contact">contact page</a>.
       </p>
       <p>
         <strong>Kxai bot</strong>
         <br />
-        Email: <a href="mailto:legal@doable.me">legal@doable.me</a>
+        Email: <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>
       </p>
     </>
   );
