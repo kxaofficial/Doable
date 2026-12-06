@@ -36,6 +36,7 @@ function cookieParentDomain(): string | null {
   let apiHost: string;
   try { apiHost = new URL(API_URL, window.location.origin).hostname; } catch { return null; }
   const webHost = window.location.hostname;
+  if (webHost.endsWith(".onrender.com") || webHost.endsWith(".vercel.app") || webHost.endsWith(".netlify.app")) return null; // public-suffix hosts reject Domain= cookies
   if (!apiHost || apiHost === webHost) return null; // same host → host-only cookie
   // Never scope to an apex of <=1 label or to a raw IP / localhost.
   const isIpOrLocal = (h: string) => /^[0-9.]+$/.test(h) || h === "localhost" || !h.includes(".");
