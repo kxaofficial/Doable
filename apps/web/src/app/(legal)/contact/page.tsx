@@ -10,39 +10,39 @@ const contacts = [
   {
     icon: MessageSquare,
     label: "General & support",
-    email: "support@doable.me",
+    email: "kxa.official.support@gmail.com",
     description: "Questions about the Service, billing, or your account.",
   },
   {
     icon: Shield,
     label: "Security",
-    email: "security@doable.me",
+    email: "kxa.official.support@gmail.com",
     description:
       "Report a security vulnerability. We respond within 48 hours and credit responsible disclosures.",
   },
   {
     icon: AlertTriangle,
     label: "Abuse",
-    email: "abuse@doable.me",
+    email: "kxa.official.support@gmail.com",
     description: "Report violations of our Acceptable Use Policy.",
   },
   {
     icon: FileText,
     label: "Legal & DMCA",
-    email: "legal@doable.me",
+    email: "kxa.official.support@gmail.com",
     description: "Legal notices, contracts, and copyright matters.",
   },
   {
     icon: Building2,
     label: "Privacy",
-    email: "privacy@doable.me",
+    email: "kxa.official.support@gmail.com",
     description:
       "Privacy questions, data access, deletion, and GDPR/CCPA requests.",
   },
   {
     icon: Mail,
     label: "Press & partnerships",
-    email: "hello@doable.me",
+    email: "kxa.official.support@gmail.com",
     description: "Media inquiries, partnership opportunities, and everything else.",
   },
 ];
