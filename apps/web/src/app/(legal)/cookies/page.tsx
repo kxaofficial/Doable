@@ -15,7 +15,7 @@ export default function CookiesPage() {
 
       <p>
         This Cookie Policy explains how <strong>Kxai bot</strong> uses
-        cookies and similar technologies on doable.me, dev.doable.me, and
+        cookies and similar technologies on kxaibot.com, and
         related services (the &ldquo;Service&rdquo;).
       </p>
 
@@ -105,7 +105,7 @@ export default function CookiesPage() {
       <h2>Contact</h2>
       <p>
         Questions? Email{" "}
-        <a href="mailto:privacy@doable.me">privacy@doable.me</a>.
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>.
       </p>
     </>
   );
