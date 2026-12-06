@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         This Privacy Policy explains how <strong>Kxai bot</strong>{" "}
         (&ldquo;Kxai bot,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or
         &ldquo;our&rdquo;) collects, uses, and protects information when you use
-        the Kxai bot platform at doable.me, dev.doable.me, and related services
+        the Kxai bot platform at kxaibot.com, and related services
         (the &ldquo;Service&rdquo;).
       </p>
 
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
       <p>
         No system is 100% secure. If you suspect a security issue, please
         contact{" "}
-        <a href="mailto:security@doable.me">security@doable.me</a>.
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>.
       </p>
 
       <h2>7. Your Rights</h2>
@@ -201,7 +201,7 @@ export default function PrivacyPage() {
       </ul>
       <p>
         To exercise these rights, email{" "}
-        <a href="mailto:privacy@doable.me">privacy@doable.me</a>. We will respond
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>. We will respond
         within 30 days.
       </p>
 
@@ -219,7 +219,7 @@ export default function PrivacyPage() {
         The Service is not intended for children under 13. We do not knowingly
         collect personal information from children under 13. If you believe a
         child has provided us with personal information, please contact{" "}
-        <a href="mailto:privacy@doable.me">privacy@doable.me</a> and we will
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a> and we will
         delete it.
       </p>
 
@@ -230,7 +230,7 @@ export default function PrivacyPage() {
         opt out of &ldquo;sales&rdquo; or &ldquo;sharing&rdquo; of personal
         information. We do not sell personal information. To exercise California
         rights, email{" "}
-        <a href="mailto:privacy@doable.me">privacy@doable.me</a>.
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>.
       </p>
 
       <h2>11. European Economic Area Rights (GDPR)</h2>
@@ -254,12 +254,12 @@ export default function PrivacyPage() {
       <p>
         Questions or requests about this Privacy Policy? Contact our privacy
         team at{" "}
-        <a href="mailto:privacy@doable.me">privacy@doable.me</a>.
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>.
       </p>
       <p>
         <strong>Kxai bot</strong>
         <br />
-        Email: <a href="mailto:privacy@doable.me">privacy@doable.me</a>
+        Email: <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>
       </p>
     </>
   );
