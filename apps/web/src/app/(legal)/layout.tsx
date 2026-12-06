@@ -13,7 +13,7 @@ export default function LegalLayout({
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-300">
-              <span className="text-sm font-bold text-white self-end mb-1">D</span>
+              <span className="text-sm font-bold text-white self-end mb-1">K</span>
               <span className="h-2 w-2 rounded-full bg-violet-700 self-end mb-2 ml-0.5 shrink-0" />
             </div>
             <span className="text-lg font-semibold tracking-tight text-white">
@@ -68,7 +68,8 @@ export default function LegalLayout({
             className="whitespace-nowrap text-gray-400 transition-colors hover:text-white"
           >
             Contact
-          </Link>
+</Link>
+<Link href="/open-source" className="whitespace-nowrap text-gray-400 transition-colors hover:text-white">Open source licenses</Link>
         </div>
       </div>
 
@@ -82,7 +83,6 @@ export default function LegalLayout({
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
           <p className="text-xs text-gray-600">
             &copy; {new Date().getFullYear()} Kxai bot. All rights reserved.
-            Kxai bot is a registered service of Kxai bot.
           </p>
         </div>
       </footer>
