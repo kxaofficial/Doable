@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Terms of Service | Kxai bot",
   description:
-    "Terms of Service for Kxai bot, an AI-powered web development platform operated by Kxai bot Works LLC.",
+    "Terms of Service for Kxai bot, an AI-powered web development platform operated by Kxai bot.",
 };
 
 export default function TermsPage() {
@@ -18,7 +18,7 @@ export default function TermsPage() {
         These Terms of Service (&ldquo;Terms&rdquo;) govern your access to and use
         of the Kxai bot platform and any related websites, applications, APIs, and
         services (collectively, the &ldquo;Service&rdquo;) operated by{" "}
-        <strong>Kxai bot Works LLC</strong> (&ldquo;Kxai bot,&rdquo; &ldquo;we,&rdquo;
+        <strong>Kxai bot</strong> (&ldquo;Kxai bot,&rdquo; &ldquo;we,&rdquo;
         &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By accessing or using the
         Service, you agree to be bound by these Terms. If you do not agree, do
         not use the Service.
@@ -143,7 +143,7 @@ export default function TermsPage() {
       <h2>9. Intellectual Property</h2>
       <p>
         The Service, including its branding, logos, and trademarks (&ldquo;Kxai bot&rdquo;
-        and the Kxai bot logo), are owned by Kxai bot Works LLC. Except for the
+        and the Kxai bot logo), are owned by Kxai bot. Except for the
         rights expressly granted under these Terms or the MIT License for the
         open-source codebase, no rights are granted to you.
       </p>
@@ -183,7 +183,7 @@ export default function TermsPage() {
 
       <h2>13. Indemnification</h2>
       <p>
-        You agree to indemnify and hold harmless Kxai bot Works LLC from any
+        You agree to indemnify and hold harmless Kxai bot from any
         claims, damages, liabilities, and expenses (including reasonable
         attorneys&rsquo; fees) arising out of your use of the Service, your User
         Content, or your violation of these Terms.
@@ -214,7 +214,7 @@ export default function TermsPage() {
         <a href="/contact">contact page</a>.
       </p>
       <p>
-        <strong>Kxai bot Works LLC</strong>
+        <strong>Kxai bot</strong>
         <br />
         Email: <a href="mailto:legal@doable.me">legal@doable.me</a>
       </p>

@@ -14,7 +14,7 @@ export default function CookiesPage() {
       </p>
 
       <p>
-        This Cookie Policy explains how <strong>Kxai bot Works LLC</strong> uses
+        This Cookie Policy explains how <strong>Kxai bot</strong> uses
         cookies and similar technologies on doable.me, dev.doable.me, and
         related services (the &ldquo;Service&rdquo;).
       </p>

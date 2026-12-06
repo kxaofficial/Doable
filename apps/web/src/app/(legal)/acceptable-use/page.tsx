@@ -16,7 +16,7 @@ export default function AcceptableUsePage() {
       <p>
         This Acceptable Use Policy (&ldquo;AUP&rdquo;) describes activities that
         are not permitted on Kxai bot, operated by{" "}
-        <strong>Kxai bot Works LLC</strong>. It supplements our{" "}
+        <strong>Kxai bot</strong>. It supplements our{" "}
         <a href="/terms">Terms of Service</a>. Violations may result in
         suspension or termination of your account without refund and, where
         appropriate, referral to law enforcement.
@@ -97,7 +97,7 @@ export default function AcceptableUsePage() {
         </li>
         <li>
           Distributing private API keys, internal tokens, or credentials
-          belonging to Kxai bot Works LLC or other users
+          belonging to Kxai bot or other users
         </li>
         <li>
           Interfering with the integrity, performance, or availability of the

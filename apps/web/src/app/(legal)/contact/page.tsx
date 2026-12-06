@@ -3,7 +3,7 @@ import { Mail, Shield, AlertTriangle, FileText, Building2, MessageSquare } from 
 
 export const metadata: Metadata = {
   title: "Contact Us | Kxai bot",
-  description: "Get in touch with Kxai bot Works LLC.",
+  description: "Get in touch with Kxai bot.",
 };
 
 const contacts = [
@@ -79,7 +79,7 @@ export default function ContactPage() {
 
       <h2>Company</h2>
       <p>
-        <strong>Kxai bot Works LLC</strong>
+        <strong>Kxai bot</strong>
         <br />
         Operator of doable.me and dev.doable.me
       </p>

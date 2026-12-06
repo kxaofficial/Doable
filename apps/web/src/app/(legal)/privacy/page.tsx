@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Privacy Policy | Kxai bot",
   description:
-    "How Kxai bot Works LLC collects, uses, and protects your personal information.",
+    "How Kxai bot collects, uses, and protects your personal information.",
 };
 
 export default function PrivacyPage() {
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
       </p>
 
       <p>
-        This Privacy Policy explains how <strong>Kxai bot Works LLC</strong>{" "}
+        This Privacy Policy explains how <strong>Kxai bot</strong>{" "}
         (&ldquo;Kxai bot,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or
         &ldquo;our&rdquo;) collects, uses, and protects information when you use
         the Kxai bot platform at doable.me, dev.doable.me, and related services
@@ -156,7 +156,7 @@ export default function PrivacyPage() {
           to protect rights, property, or safety
         </li>
         <li>
-          <strong>In a business transfer</strong> if Kxai bot Works LLC is
+          <strong>In a business transfer</strong> if Kxai bot is
           acquired, merged, or sells assets, in which case we will provide
           notice
         </li>
@@ -207,7 +207,7 @@ export default function PrivacyPage() {
 
       <h2>8. International Transfers</h2>
       <p>
-        Kxai bot Works LLC is based in the United States. If you access the
+        Kxai bot is based in the United States. If you access the
         Service from outside the U.S., your information may be transferred to,
         stored, and processed in the U.S. or other countries where our service
         providers operate. Where required, we use Standard Contractual Clauses
@@ -257,7 +257,7 @@ export default function PrivacyPage() {
         <a href="mailto:privacy@doable.me">privacy@doable.me</a>.
       </p>
       <p>
-        <strong>Kxai bot Works LLC</strong>
+        <strong>Kxai bot</strong>
         <br />
         Email: <a href="mailto:privacy@doable.me">privacy@doable.me</a>
       </p>

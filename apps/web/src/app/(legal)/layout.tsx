@@ -81,8 +81,8 @@ export default function LegalLayout({
       <footer className="border-t border-gray-800/50">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
           <p className="text-xs text-gray-600">
-            &copy; {new Date().getFullYear()} Kxai bot Works LLC. All rights reserved.
-            Kxai bot is a registered service of Kxai bot Works LLC.
+            &copy; {new Date().getFullYear()} Kxai bot. All rights reserved.
+            Kxai bot is a registered service of Kxai bot.
           </p>
         </div>
       </footer>

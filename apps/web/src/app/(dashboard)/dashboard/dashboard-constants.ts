@@ -12,8 +12,8 @@ export type SortDir = "asc" | "desc";
 export const VIEW_MODE_KEY = "doable_dashboard_view";
 
 export const GREETINGS = [
-  "Let's make it Kxai bot",
-  "What's Kxai bot today",
+  "Let's build with Kxai bot",
+  "What's new today",
   "Ready to get it done",
   "Dream it. Do it",
   "What will you ship",
