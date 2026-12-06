@@ -58,7 +58,7 @@ export default function DMCAPage() {
         <br />
         <strong>Kxai bot &mdash; DMCA Agent</strong>
         <br />
-        Email: <a href="mailto:dmca@doable.me">dmca@doable.me</a>
+        Email: <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>
       </p>
 
       <h2>Counter-notice</h2>
