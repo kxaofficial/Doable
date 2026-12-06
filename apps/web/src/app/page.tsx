@@ -52,9 +52,9 @@ export default function HomePage() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-300">
-              <span className="text-sm font-bold text-white self-end mb-1">D</span>
-              <span className="h-2 w-2 rounded-full bg-violet-700 self-end mb-2 ml-0.5 shrink-0" />
+            <div className="flex h-8 items-center justify-center">
+              <img src="/B68F0761-494A-4089-BB2E-D2D2DFD76A10.png" alt="Kxai bot" className="h-8 w-auto" />
+              
             </div>
             <span className="text-lg font-semibold tracking-tight text-white">
               Kxai bot
