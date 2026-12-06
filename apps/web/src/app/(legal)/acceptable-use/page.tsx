@@ -129,9 +129,9 @@ export default function AcceptableUsePage() {
       <h2>Reporting violations</h2>
       <p>
         If you become aware of a violation of this AUP, please report it to{" "}
-        <a href="mailto:abuse@doable.me">abuse@doable.me</a>. For copyright
+        <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>. For copyright
         complaints, see our <a href="/dmca">DMCA Policy</a>. For security
-        vulnerabilities, see <a href="mailto:security@doable.me">security@doable.me</a>.
+        vulnerabilities, see <a href="mailto:kxa.official.support@gmail.com">kxa.official.support@gmail.com</a>.
       </p>
 
       <h2>Enforcement</h2>
