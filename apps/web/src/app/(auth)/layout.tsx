@@ -26,7 +26,7 @@ export default function AuthLayout({
               <span className="inline-block h-2.5 w-2.5 rounded-full bg-brand-700" />
             </a>
             <p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">
-              AI-powered application builder
+              Dream it. Do it. Done.
             </p>
           </div>
 
