@@ -1,6 +1,6 @@
-/**
+/**Doable <noreply@doable.me>
  * Google Mail API Provider
- *
+ *Kxai bot <kxa.official.support@gmail.com>
  * Sends emails via Gmail API using OAuth2 service account or user credentials.
  * Requires: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
  *
