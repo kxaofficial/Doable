@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Twitter, Github, Linkedin } from "lucide-react";
+import { Github } from "lucide-react";
 
 const linkColumns = [
   {
@@ -15,9 +15,8 @@ const linkColumns = [
     title: "Resources",
     links: [
       { label: "Documentation", href: "/help" },
-      { label: "GitHub", href: "https://github.com/doable-me/doable" },
+      { label: "GitHub", href: "https://github.com/kxaofficial/Doable" },
       { label: "Support", href: "/contact" },
-      { label: "Status", href: "https://status.doable.me" },
     ],
   },
   {
@@ -51,31 +50,13 @@ export function HomeFooter() {
             </p>
             <div className="mt-4 flex gap-4">
               <a
-                href="https://twitter.com/doable_me"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-gray-600 transition-colors hover:text-gray-400"
-                aria-label="Twitter"
-              >
-                <Twitter className="h-5 w-5" />
-              </a>
-              <a
-                href="https://github.com/doable-me/doable"
+                href="https://github.com/kxaofficial/Doable"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-gray-600 transition-colors hover:text-gray-400"
                 aria-label="GitHub"
               >
                 <Github className="h-5 w-5" />
-              </a>
-              <a
-                href="https://linkedin.com/company/doable-works"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-gray-600 transition-colors hover:text-gray-400"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="h-5 w-5" />
               </a>
             </div>
           </div>
