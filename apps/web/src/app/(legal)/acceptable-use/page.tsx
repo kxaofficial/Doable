@@ -1,13 +1,22 @@
-Doable Works( LLC)?github.com/kxaofficial/Doableexport default function AcceptableUsePage() {
-KXAI BOT    <>
-Kxai bot      <p className="text-sm text-gray-500">
-        <strong>Last updated:</strong> April 27, 2026
-      </p>
+import type { Metadata } from "next";
 
-      <p>
-        This Acceptable Use Policy (&ldquo;AUP&rdquo;) describes activities that
-        are not permitted on Kxai bot, operated by{" "}
-        <strong>Kxai bot</strong>. It supplements our{" "}
+export const metadata: Metadata = {
+        title: "Acceptable Use Policy | Kxai bot",
+        description: "Rules for using the Kxai bot platform responsibly.",
+};
+
+export default function AcceptableUsePage() {
+        return (
+                <>
+                        <h1>Acceptable Use Policy</h1>
+                        <p className="text-sm text-gray-500">
+                                <strong>Last updated:</strong> April 27, 2026
+                        </p>
+                        
+                        <p>
+                                This Acceptable Use Policy (&ldquo;AUP&rdquo;) describes activities that
+                                are not permitted on Kxai bot, operated by{" "}
+                                <strong>Kxai bot</strong>. It supplements our{" "}
         <a href="/terms">Terms of Service</a>. Violations may result in
         suspension or termination of your account without refund and, where
         appropriate, referral to law enforcement.
