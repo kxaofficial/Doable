@@ -29,7 +29,7 @@ services:
     healthCheckPath: /health
     # preDeployCommand runs migrations before every deploy. Idempotent (every migration
     # is CREATE … IF NOT EXISTS, so re-runs are no-ops).
-    preDeployCommand: node /app/services/api/dist/db/migrate.js
+    preDeployCommand: npx tsx services/api/src/db/migrate.ts
     envVars:
       - { key: DATABASE_URL, fromDatabase: { name: doable-db, property: connectionString } }
       - { key: NODE_ENV, value: production }
