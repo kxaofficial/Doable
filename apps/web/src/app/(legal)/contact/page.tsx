@@ -81,7 +81,7 @@ export default function ContactPage() {
       <p>
         <strong>Kxai bot</strong>
         <br />
-        Operator of doable.me and dev.doable.me
+        Operator of kxaibot.com
       </p>
 
       <h2>Open source</h2>
@@ -89,7 +89,7 @@ export default function ContactPage() {
         For bugs, feature requests, or contributions to the open-source
         codebase, please use{" "}
         <a
-          href="https://github.com/doable-me/doable"
+          href="https://github.com/kxaofficial/Doable/issues"
           target="_blank"
           rel="noopener noreferrer"
         >
