@@ -75,7 +75,7 @@ billingRoutes.post("/webhook", async (c) => {
   let event;
   try {
     const body = await c.req.text();
-    event = constructWebhookEvent(body, signature);
+    event = await constructWebhookEvent(body, signature);
   } catch (err) {
     console.error("[Stripe Webhook] Verification failed:", err);
     return c.json({ error: "Webhook verification failed" }, 400);
