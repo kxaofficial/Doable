@@ -124,6 +124,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     bubblewrap \
     unzip \
+    ca-certificates \
   && (apt-get install -y --no-install-recommends libasound2t64 \
       || apt-get install -y --no-install-recommends libasound2) \
   && rm -rf /var/lib/apt/lists/*
