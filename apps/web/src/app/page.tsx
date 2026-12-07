@@ -46,7 +46,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#0a0a0a] text-white">
       {/* ─── Nav Bar ─────────────────────────────────────────── */}
       <nav className="relative z-50">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -80,12 +80,6 @@ export default function HomePage() {
               className="text-sm text-gray-400 transition-colors hover:text-white"
             >
               Pricing
-            </Link>
-            <Link
-              href="#community"
-              className="text-sm text-gray-400 transition-colors hover:text-white"
-            >
-              Community
             </Link>
           </div>
 
@@ -208,7 +202,7 @@ export default function HomePage() {
       </section>
 
       {/* ─── How It Works ────────────────────────────────────── */}
-      <section id="how-it-works" className="relative z-10 py-24">
+      <section id="how-it-works" className="relative z-10 overflow-hidden py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="mb-4 text-center text-3xl font-bold sm:text-4xl">
             How you Do it with Kxai bot
@@ -299,7 +293,7 @@ export default function HomePage() {
       </section>
 
       {/* ─── CTA Section ─────────────────────────────────────── */}
-      <section id="pricing" className="relative z-10 py-24">
+      <section id="pricing" className="relative z-10 overflow-hidden py-24">
         <div className="relative mx-auto max-w-3xl px-4 text-center">
           {/* Background glow */}
           <div className="pointer-events-none absolute inset-0">
