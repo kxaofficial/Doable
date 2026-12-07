@@ -853,3 +853,10 @@ body {
   max-width: 100%;
   width: 100%;
 }
+
+img, svg, video { max-width: 100%; }
+@media (max-width: 767px) {
+  main, [role=tablist] { min-width: 0; }
+  [role=tablist] { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; scrollbar-width: none; }
+  [role=tablist]::-webkit-scrollbar { display: none; }
+}
