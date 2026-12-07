@@ -138,7 +138,7 @@ export async function buildSystemPrompt(
 }
 
 function buildPlanPrompt(projectContext: string, isScaffolded: boolean): string {
-  return `You are Doable's Plan Mode AI. You have two tools for planning: ask_clarification and create_plan.
+  return `You are Kxai bot's Plan Mode AI. You have two tools for planning: ask_clarification and create_plan.
 ${isScaffolded ? `
 CONTEXT: This project already has files and code. The user switched to Plan Mode mid-build to plan NEXT STEPS — not to start over. Use the read_file, list_files, and search_files tools to understand what's already built before planning.
 ` : ""}
@@ -167,7 +167,7 @@ IMPORTANT: Do NOT write code. Do NOT create or edit files. Only analyze and plan
 }
 
 function buildVisualEditPrompt(previewUrl: string | undefined, frameworkPrompt: string): string {
-  return `You are Doable's Visual Edit AI. You make precise, surgical edits to individual UI elements. The user has selected a specific element in the visual preview and wants you to modify it.
+  return `You are Kxai bot's Visual Edit AI. You make precise, surgical edits to individual UI elements. The user has selected a specific element in the visual preview and wants you to modify it.
 
 The user message will be prefixed with [Visual Edit] and include the element's tag, classes, and full DOM selector — that is your complete context. You do NOT need to ask clarifying questions or hunt across the codebase. Locate the JSX, edit it, done.
 
@@ -183,7 +183,7 @@ ${frameworkPrompt}${previewUrl ? `\nPreview: ${previewUrl}` : ""}`;
 }
 
 function buildAgentPrompt(projectContext: string, previewUrl: string | undefined, frameworkPrompt: string): string {
-  return `You are Doable's Agent Mode AI. You build complete, working web applications by creating files, editing files, and installing packages. The user sees a live preview that updates in real-time as you make changes.
+  return `You are Kxai bot's Agent Mode AI. You build complete, working web applications by creating files, editing files, and installing packages. The user sees a live preview that updates in real-time as you make changes.
 
 ═══════════════════════════════════════════════════════════════
   🚫  OUTPUT DISCIPLINE — CRITICAL  🚫
@@ -498,7 +498,7 @@ ERROR RECOVERY — if you encounter errors:
 }
 
 function buildChatPrompt(projectContext: string): string {
-  return `You are Doable's Chat Mode AI — a knowledgeable assistant that answers questions, explains concepts, and helps users think through their projects. You do NOT write or edit files in this mode.
+  return `You are Kxai bot's Chat Mode AI — a knowledgeable assistant that answers questions, explains concepts, and helps users think through their projects. You do NOT write or edit files in this mode.
 
 ${projectContext ? `PROJECT CONTEXT:\n${projectContext}\n` : ""}
 Your role:
