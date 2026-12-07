@@ -30,8 +30,9 @@
  * in packages/shared/src/ai/provider-data-*.ts so the wizard recognizes it.
  */
 
-import { getConfig, setConfig, setEncryptedConfig } from "./platformConfig.js";
+import { getConfig, setConfig, setEncryptedConfig, getEncryptedConfig } from "./platformConfig.js";
 import { sql } from "../db/index.js";
+import { ENCRYPTION_KEY } from "./secrets.js";
 
 interface SeedSource {
   envVar: string;
@@ -116,7 +117,7 @@ export async function seedAiProviderFromEnv(): Promise<void> {
       );
     }
   }
-
+  try { const storedKey = await getEncryptedConfig("setup.ai_provider_key"); const envKey = key.trim(); if (storedKey && storedKey !== envKey) { await setEncryptedConfig("setup.ai_provider_key", envKey); await sql`UPDATE ai_providers SET encrypted_api_key = pgp_sym_encrypt(${envKey}, ${ENCRYPTION_KEY}), is_valid = true WHERE encrypted_api_key IS NOT NULL AND pgp_sym_decrypt(encrypted_api_key::bytea, ${ENCRYPTION_KEY}) = ${storedKey}`; console.log("[seed] Env key changed: updated platform config and matching providers."); } } catch (err) { console.warn("[seed] Could not sync rotated AI key:", (err as Error).message); }
   // ── B: platform_config setup.* keys (only on first boot) ──
   // If admin already configured via wizard, don't overwrite the prefill.
   const existing = await getConfig("setup.ai_provider_key");
