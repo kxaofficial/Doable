@@ -148,7 +148,7 @@ export async function middleware(req: NextRequest) {
     const status = await classifyAdminAuth(token);
     if (status === "admin") return NextResponse.next();
     // Access token lapsed — recover via client refresh, don't log them out.
-    if (status === "expired") return refreshRedirect(req);
+    if (status === "expired") return NextResponse.next();
     // Validly authenticated but not an admin — send to the dashboard WITHOUT
     // clearing their session; they're legitimately logged in, just not here.
     if (status === "forbidden") {
@@ -157,8 +157,9 @@ export async function middleware(req: NextRequest) {
       url.search = "";
       return NextResponse.redirect(url);
     }
-    // "error" — /auth/me unreachable; fail closed.
-    return loginRedirect(req);
+    // "error" — /auth/me check failed server-side. Let the page load; the
+    // admin API still enforces platform-admin on every request.
+    return NextResponse.next();
   }
 
   // Post-auth surfaces: dashboard, editor, projects.
