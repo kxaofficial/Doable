@@ -48,7 +48,7 @@ const SOURCES: readonly SeedSource[] = [
   { envVar: "GEMINI_API_KEY",      provider: "custom",    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/", model: "gemini-2.5-pro", label: "Google Gemini" },
 
   // ─── Aggregators (one key → many models) ────────────────────
-  { envVar: "OPENROUTER_API_KEY",  provider: "custom",    baseUrl: "https://openrouter.ai/api/v1",                        label: "OpenRouter" },
+  { envVar: "OPENROUTER_API_KEY",  provider: "custom",    baseUrl: "https://openrouter.ai/api/v1",                        model: process.env.OPENROUTER_MODEL || "anthropic/claude-sonnet-4.5", label: "OpenRouter" },
   { envVar: "TOGETHER_API_KEY",    provider: "custom",    baseUrl: "https://api.together.xyz/v1",                         label: "Together AI" },
   { envVar: "FIREWORKS_API_KEY",   provider: "custom",    baseUrl: "https://api.fireworks.ai/inference/v1",               label: "Fireworks AI" },
   { envVar: "OPENCODE_ZEN_API_KEY",provider: "custom",    baseUrl: "https://opencode.ai/zen/v1",                          label: "OpenCode Zen" },
