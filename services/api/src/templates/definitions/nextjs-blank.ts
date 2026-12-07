@@ -138,8 +138,8 @@ const APP_LAYOUT = `import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Doable App",
-  description: "Built with Next.js on Doable",
+  title: "Kxai bot App",
+  description: "Built with Next.js on Kxai bot",
 };
 
 export default function RootLayout({
@@ -186,7 +186,7 @@ function DoableLogo({ className = "" }: { className?: string }) {
         <animate attributeName="rx" values="10;14;10" dur="3s" repeatCount="indefinite" />
       </rect>
       <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle" className="fill-white" style={{ fontSize: "22px", fontWeight: 700, fontFamily: "system-ui" }}>
-        D
+        K
       </text>
     </svg>
   );
@@ -215,7 +215,7 @@ export default function Home() {
         </div>
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">
-            Doable
+            Kxai bot
           </h1>
           <p
             className="text-lg text-[#F97316] font-medium transition-opacity duration-400"
