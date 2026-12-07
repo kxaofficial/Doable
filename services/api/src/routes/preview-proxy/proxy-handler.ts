@@ -823,7 +823,7 @@ previewRoutes.all("/preview/:projectId/*", async (c) => {
         // blocked. List the apex explicitly + the wildcard for subdomains.
         // The apex domain is read from DOABLE_DOMAIN so this stays correct
         // for any environment (doable.me, staging.doable.me, etc).
-        `frame-ancestors 'self' https://${process.env.DOABLE_DOMAIN ?? "doable.me"} https://*.${process.env.DOABLE_DOMAIN ?? "doable.me"} http://localhost:* http://127.0.0.1:*`,
+        `frame-ancestors 'self' https://${process.env.DOABLE_DOMAIN ?? "doable.me"} https://*.${process.env.DOABLE_DOMAIN ?? "doable.me"} http://localhost:* http://127.0.0.1:* https://kxaibot.com https://*.kxaibot.com`,
         "object-src 'none'",
       ].join("; "),
     );
