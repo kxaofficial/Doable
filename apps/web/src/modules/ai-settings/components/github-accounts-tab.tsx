@@ -70,14 +70,14 @@ export function GitHubAccountsTab({ workspaceId, accounts, loading, activeAccoun
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h2 className="text-lg font-semibold text-foreground">GitHub Copilot Accounts</h2>
           <p className="text-sm text-muted-foreground">
             Connect GitHub accounts with Copilot subscriptions for AI model access.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <a
             href={`${API_URL}/auth/github/copilot${workspaceId ? `?workspaceId=${workspaceId}` : ""}`}
             className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors"
