@@ -7,8 +7,6 @@ const linkColumns = [
     links: [
       { label: "Features", href: "/#features" },
       { label: "Pricing", href: "/#pricing" },
-      { label: "Templates", href: "/templates" },
-      { label: "Changelog", href: "/changelog" },
     ],
   },
   {
@@ -23,7 +21,6 @@ const linkColumns = [
   {
     title: "Company",
     links: [
-      { label: "About", href: "/about" },
       { label: "Contact", href: "/contact" },
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
@@ -39,10 +36,7 @@ export function HomeFooter() {
           {/* Brand column */}
           <div className="lg:col-span-2">
             <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-brand-500 to-brand-300">
-                <span className="text-xs font-bold text-white self-end mb-1">D</span>
-                <span className="h-2 w-2 rounded-full bg-violet-700 self-end mb-2 ml-0.5 shrink-0" />
-              </div>
+              <img src="/B68F0761-494A-4089-BB2E-D2D2DFD76A10.png" alt="Kxai bot" className="h-8 w-auto" />
               <span className="text-base font-semibold text-white">Kxai bot</span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-gray-500">
