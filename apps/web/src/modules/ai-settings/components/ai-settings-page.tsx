@@ -121,7 +121,7 @@ export function AiSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-4xl px-6 py-10 w-full min-w-0">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-foreground">AI Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -130,7 +130,7 @@ export function AiSettingsPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 border-b border-border mb-6">
+      <div className="flex gap-1 border-b border-border mb-6 overflow-x-auto whitespace-nowrap [&>button]:shrink-0">
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
