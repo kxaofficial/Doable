@@ -69,7 +69,7 @@ export default defineConfig({
       manifest: {
         name: "My App",
         short_name: "MyApp",
-        description: "A fast, installable app built with Doable",
+        description: "A fast, installable app built with Kxai bot",
         theme_color: "#6366f1",
         background_color: "#ffffff",
         display: "standalone",
