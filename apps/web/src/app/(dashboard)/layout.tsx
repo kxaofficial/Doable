@@ -47,8 +47,8 @@ export default function DashboardLayout({
           </div>
 
           {/* Main Content Area */}
-          <div className="flex flex-1 flex-col overflow-y-auto">
-            <main className="flex-1">{children}</main>
+          <div className="flex flex-1 flex-col overflow-y-auto min-w-0 overflow-x-hidden">
+            <main className="flex-1 min-w-0 pt-16 md:pt-0">{children}</main>
             <Footer />
           </div>
         </div>
