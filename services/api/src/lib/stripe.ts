@@ -41,9 +41,10 @@ export const PLANS: PlanDefinition[] = [
     stripePriceIdYearly: null,
     features: [
       "3 projects",
+      "512 MB storage",
       "5 daily AI credits",
       "Community support",
-      "Doable subdomain",
+      "Kxai bot subdomain",
     ],
     dailyCredits: 5,
     monthlyCredits: 0,
@@ -60,6 +61,7 @@ export const PLANS: PlanDefinition[] = [
     stripePriceIdYearly: process.env.STRIPE_PRO_YEARLY_PRICE_ID ?? "",
     features: [
       "25 projects",
+      "25 GB storage",
       "50 daily AI credits",
       "500 monthly AI credits",
       "Custom domains",
@@ -81,6 +83,7 @@ export const PLANS: PlanDefinition[] = [
     stripePriceIdYearly: process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID ?? "",
     features: [
       "100 projects",
+      "100 GB storage",
       "200 daily AI credits",
       "3,000 monthly AI credits",
       "Custom domains",
@@ -185,7 +188,7 @@ export async function createTopUpSession(opts: {
           currency: "usd",
           product_data: {
             name: `${opts.credits} AI Credits`,
-            description: "One-time credit top-up for Doable",
+            description: "One-time credit top-up for Kxai bot",
           },
           unit_amount: opts.amount,
         },
