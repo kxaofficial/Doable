@@ -226,9 +226,18 @@ export function aiSettingsProviderQueries(sql: postgres.Sql, encryptionKey: stri
         WHERE id = ${id} AND is_valid = true
       `;
       if (!row) return null;
+      // The platform OpenRouter key set on the server is the source of truth for
+      // workspace-level OpenRouter providers. A saved copy can hold an old key.
+      let apiKey = row.decrypted_api_key;
+      if (/openrouter\.ai/i.test(row.base_url)) {
+        const envKey = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.OPENROUTER_API_KEY?.replace(/\s+/g, "");
+        if (envKey && row.scope === "workspace") apiKey = envKey;
+        const k = apiKey ?? "";
+        console.log(`[AI] OpenRouter provider ${String(row.id).slice(0, 8)} scope=${row.scope} key=${envKey && row.scope === "workspace" ? "env" : "saved"} len=${k.length} prefix=${k.slice(0, 9)} last3=${k.slice(-3)}`);
+      }
       return {
         row,
-        apiKey: row.decrypted_api_key,
+        apiKey,
         bearerToken: row.decrypted_bearer_token,
       };
     },
