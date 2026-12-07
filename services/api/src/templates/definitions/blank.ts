@@ -99,7 +99,7 @@ export default defineConfig({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Doable Project</title>
+    <title>Kxai bot Project</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -189,7 +189,7 @@ class ErrorBoundary extends React.Component<
               margin: '0 0 24px',
               lineHeight: 1.5
             }}>
-              Doable is automatically fixing this. The preview will update in a moment.
+              Kxai bot is automatically fixing this. The preview will update in a moment.
             </p>
             <button
               onClick={() => window.location.reload()}
@@ -243,7 +243,7 @@ function DoableLogo({ className = "" }: { className?: string }) {
         <animate attributeName="rx" values="10;14;10" dur="3s" repeatCount="indefinite" />
       </rect>
       <text x="50%" y="54%" dominantBaseline="middle" textAnchor="middle" className="fill-white" style={{ fontSize: "22px", fontWeight: 700, fontFamily: "system-ui" }}>
-        D
+        K
       </text>
     </svg>
   );
@@ -272,7 +272,7 @@ export default function App() {
         </div>
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">
-            Doable
+            Kxai bot
           </h1>
           <p
             className="text-lg text-[#F97316] font-medium transition-opacity duration-400"
