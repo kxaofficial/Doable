@@ -206,13 +206,141 @@ export async function createTopUpSession(opts: {
 }
 
 // ─── Webhook Verification ──────────────────────────────────
-export function constructWebhookEvent(
+export async function constructWebhookEvent(
   payload: string | Buffer,
   signature: string
-): Stripe.Event {
-  return stripe.webhooks.constructEvent(payload, signature, STRIPE_WEBHOOK_SECRET);
+): Promise<Stripe.Event> {
+  if (STRIPE_WEBHOOK_SECRET) {
+    return stripe.webhooks.constructEvent(payload, signature, STRIPE_WEBHOOK_SECRET);
+  }
+  // No webhook secret set: fetch the event back from Stripe by its id,
+  // so only real Stripe events are ever processed.
+  const parsed = JSON.parse(payload.toString()) as { id?: string };
+  if (!parsed.id || !parsed.id.startsWith("evt_")) {
+    throw new Error("Invalid Stripe event payload");
+  }
+  return stripe.events.retrieve(parsed.id);
 }
 
 export async function cancelSubscription(subscriptionId: string): Promise<void> {
   await stripe.subscriptions.cancel(subscriptionId);
+}
+
+// ─── Automatic Stripe setup (runs at startup) ──────────────
+// Creates or reuses the Pro and Business products, their four prices and the
+// billing webhook using only STRIPE_SECRET_KEY. In test mode it also archives
+// old Doable/Kxai test products and removes old webhooks for this API.
+const KXAI_WEBHOOK_URL =
+  process.env.STRIPE_WEBHOOK_URL || "https://api.kxaibot.com/billing/webhook";
+
+const KXAI_WEBHOOK_EVENTS = [
+  "checkout.session.completed",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+] as const;
+
+const KXAI_PRICES = [
+  { plan: "pro", interval: "month", lookupKey: "kxai_pro_monthly", amount: 2500 },
+  { plan: "pro", interval: "year", lookupKey: "kxai_pro_yearly", amount: 24000 },
+  { plan: "business", interval: "month", lookupKey: "kxai_business_monthly", amount: 5000 },
+  { plan: "business", interval: "year", lookupKey: "kxai_business_yearly", amount: 48000 },
+] as const;
+
+export async function bootstrapStripe(): Promise<void> {
+  if (!STRIPE_SECRET_KEY) return;
+  const testMode = /^(sk|rk)_test_/.test(STRIPE_SECRET_KEY);
+
+  const products = await stripe.products.list({ active: true, limit: 100 });
+  const productIds: Record<string, string> = {};
+  for (const planId of ["pro", "business"]) {
+    const def = getPlanById(planId);
+    let product = products.data.find((p) => p.metadata?.kxai_plan === planId);
+    if (!product) {
+      product = await stripe.products.create({
+        name: `Kxai bot ${def?.name ?? planId}`,
+        description: def?.description,
+        metadata: { kxai_plan: planId },
+      });
+      console.log(`[stripe-bootstrap] created product ${product.id} (${planId})`);
+    }
+    productIds[planId] = product.id;
+  }
+
+  const existing = await stripe.prices.list({
+    lookup_keys: KXAI_PRICES.map((p) => p.lookupKey),
+    active: true,
+    limit: 10,
+  });
+  for (const spec of KXAI_PRICES) {
+    let price = existing.data.find(
+      (p) => p.lookup_key === spec.lookupKey && p.unit_amount === spec.amount
+    );
+    if (!price) {
+      price = await stripe.prices.create({
+        product: productIds[spec.plan] as string,
+        currency: "usd",
+        unit_amount: spec.amount,
+        recurring: { interval: spec.interval },
+        lookup_key: spec.lookupKey,
+        transfer_lookup_key: true,
+      });
+      console.log(`[stripe-bootstrap] created price ${price.id} (${spec.lookupKey})`);
+    }
+    const plan = getPlanById(spec.plan);
+    if (plan && spec.interval === "month" && !plan.stripePriceIdMonthly) {
+      plan.stripePriceIdMonthly = price.id;
+    }
+    if (plan && spec.interval === "year" && !plan.stripePriceIdYearly) {
+      plan.stripePriceIdYearly = price.id;
+    }
+  }
+
+  const endpoints = await stripe.webhookEndpoints.list({ limit: 100 });
+  let ours = endpoints.data.find((e) => e.url === KXAI_WEBHOOK_URL);
+  if (ours) {
+    ours = await stripe.webhookEndpoints.update(ours.id, {
+      enabled_events: [...KXAI_WEBHOOK_EVENTS],
+      disabled: false,
+    });
+  } else {
+    ours = await stripe.webhookEndpoints.create({
+      url: KXAI_WEBHOOK_URL,
+      enabled_events: [...KXAI_WEBHOOK_EVENTS],
+      description: "Kxai bot billing",
+    });
+    console.log(`[stripe-bootstrap] created webhook ${ours.id}`);
+  }
+
+  if (testMode) {
+    for (const p of products.data) {
+      if (!p.metadata?.kxai_plan && /doable|kxai/i.test(p.name)) {
+        await stripe.products.update(p.id, { active: false });
+        console.log(`[stripe-bootstrap] archived old test product ${p.id}`);
+      }
+    }
+    for (const e of endpoints.data) {
+      if (e.id !== ours.id && /doable|kxaibot/i.test(e.url)) {
+        await stripe.webhookEndpoints.del(e.id);
+        console.log(`[stripe-bootstrap] removed old test webhook ${e.id}`);
+      }
+    }
+  }
+
+  const pro = getPlanById("pro");
+  const business = getPlanById("business");
+  console.log(
+    `[stripe-bootstrap] ready, ${testMode ? "test" : "live"} mode. ` +
+      `pro ${pro?.stripePriceIdMonthly}/${pro?.stripePriceIdYearly}, ` +
+      `business ${business?.stripePriceIdMonthly}/${business?.stripePriceIdYearly}, ` +
+      `webhook ${ours.id} -> ${KXAI_WEBHOOK_URL}`
+  );
+}
+
+if (STRIPE_SECRET_KEY) {
+  setTimeout(() => {
+    bootstrapStripe().catch((err) =>
+      console.error("[stripe-bootstrap] failed:", err instanceof Error ? err.message : err)
+    );
+  }, 3000);
 }
