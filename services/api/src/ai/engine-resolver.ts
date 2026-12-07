@@ -220,7 +220,7 @@ export async function resolveAiEngine(
   }
   // A provider was chosen but no tier set a model: use the platform model so the request never goes out with model undefined.
   if (resolvedProvider && !resolvedModel && resolvedProvider.baseUrl.includes("openrouter.ai")) {
-    resolvedModel = process.env.OPENROUTER_MODEL?.trim() || "anthropic/claude-sonnet-4.5";
+    resolvedModel = process.env.OPENROUTER_MODEL?.trim() || "anthropic/claude-haiku-4.5";
     modelSource = "platform_default";
   }
 

@@ -72,7 +72,7 @@ export const PLAN_LIMITS: Record<WorkspacePlan, PlanLimits> = {
   pro: {
     maxProjects: 25,
     maxMembers: 5,
-    dailyCredits: 50,
+    dailyCredits: 10,
     monthlyCredits: 500,
     maxFileSize: 25 * 1024 * 1024, // 25 MB
     customDomains: true,
@@ -82,7 +82,7 @@ export const PLAN_LIMITS: Record<WorkspacePlan, PlanLimits> = {
   business: {
     maxProjects: 100,
     maxMembers: 25,
-    dailyCredits: 200,
+    dailyCredits: 40,
     monthlyCredits: 3000,
     maxFileSize: 100 * 1024 * 1024, // 100 MB
     customDomains: true,
