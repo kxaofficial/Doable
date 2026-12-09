@@ -55,10 +55,10 @@ export const PLANS: PlanDefinition[] = [
     id: "pro",
     name: "Pro",
     description: "For professionals and small teams",
-    priceMonthly: 25,
-    priceYearly: 240,
-    stripePriceIdMonthly: process.env.STRIPE_PRO_MONTHLY_PRICE_ID ?? "",
-    stripePriceIdYearly: process.env.STRIPE_PRO_YEARLY_PRICE_ID ?? "",
+    priceMonthly: 19,
+    priceYearly: 182,
+    stripePriceIdMonthly: process.env.STRIPE_PRO_MONTHLY_PRICE_ID ?? "price_1UkpiC7S4YHMr4u8AVreVUWh",
+    stripePriceIdYearly: process.env.STRIPE_PRO_YEARLY_PRICE_ID ?? "price_1Ukpjd7S4YHMr4u8gWlkcDnh",
     features: [
       "25 projects",
       "25 GB storage",
@@ -77,10 +77,10 @@ export const PLANS: PlanDefinition[] = [
     id: "business",
     name: "Business",
     description: "For growing teams and organizations",
-    priceMonthly: 50,
-    priceYearly: 480,
-    stripePriceIdMonthly: process.env.STRIPE_BUSINESS_MONTHLY_PRICE_ID ?? "",
-    stripePriceIdYearly: process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID ?? "",
+    priceMonthly: 79,
+    priceYearly: 758,
+    stripePriceIdMonthly: process.env.STRIPE_BUSINESS_MONTHLY_PRICE_ID ?? "price_1UkpiD7S4YHMr4u8Cab4b8Uv",
+    stripePriceIdYearly: process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID ?? "price_1Ukpje7S4YHMr4u8Fpq90c19",
     features: [
       "100 projects",
       "100 GB storage",
@@ -241,10 +241,10 @@ const KXAI_WEBHOOK_EVENTS = [
 ] as const;
 
 const KXAI_PRICES = [
-  { plan: "pro", interval: "month", lookupKey: "kxai_pro_monthly", amount: 2500 },
-  { plan: "pro", interval: "year", lookupKey: "kxai_pro_yearly", amount: 24000 },
-  { plan: "business", interval: "month", lookupKey: "kxai_business_monthly", amount: 5000 },
-  { plan: "business", interval: "year", lookupKey: "kxai_business_yearly", amount: 48000 },
+  { plan: "pro", interval: "month", lookupKey: "kxai_pro_monthly", amount: 1900 },
+  { plan: "pro", interval: "year", lookupKey: "kxai_pro_yearly", amount: 18200 },
+  { plan: "business", interval: "month", lookupKey: "kxai_business_monthly", amount: 7900 },
+  { plan: "business", interval: "year", lookupKey: "kxai_business_yearly", amount: 75800 },
 ] as const;
 
 export async function bootstrapStripe(): Promise<void> {
