@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { usePlatformAdmin } from "@/hooks/use-platform-admin";
 import { apiFetch } from "@/lib/api";
@@ -224,7 +225,7 @@ export default function AdminPage() {
         <Shield className="h-12 w-12 text-muted-foreground" />
         <h2 className="text-lg font-semibold text-foreground">Access Denied</h2>
         <p className="text-sm text-muted-foreground">Platform admin access required.</p>
-        <Button onClick={() => router.push("/dashboard")} className="bg-brand-600 text-white hover:bg-brand-500">Back to Dashboard</Button>
+        <Button onClick={() => backOrPush(router, "/dashboard")} className="bg-brand-600 text-white hover:bg-brand-500">Back</Button>
       </div>
     );
   }
@@ -255,8 +256,8 @@ export default function AdminPage() {
     <div className="mx-auto max-w-5xl px-6 py-8">
       {/* Header */}
       <div className="mb-8">
-        <button onClick={() => router.push("/dashboard")} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4">
-          <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+        <button onClick={() => backOrPush(router, "/dashboard")} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4">
+          <ArrowLeft className="h-4 w-4" /> Back
         </button>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600/20">
