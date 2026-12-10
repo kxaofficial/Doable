@@ -133,8 +133,8 @@ export function McpPanel({ workspaceId }: McpPanelProps) {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-lg font-semibold">MCP Servers</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Connect Model Context Protocol servers to give your AI assistant access to external tools and data.
