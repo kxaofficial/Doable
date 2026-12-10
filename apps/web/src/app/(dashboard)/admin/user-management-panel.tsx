@@ -85,18 +85,25 @@ function EffectiveModelBadge({ row }: { row: UserAiAllocation }) {
     );
   }
   const colors = {
-    enforced: "bg-red-600/15 text-red-400 border-red-600/30",
-    user: "bg-emerald-600/15 text-emerald-400 border-emerald-600/30",
-    workspace: "bg-blue-600/15 text-blue-400 border-blue-600/30",
+    enforced: "bg-red-600/15 text-red-700 dark:text-red-400 border-red-600/30",
+    user: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400 border-emerald-600/30",
+    workspace: "bg-blue-600/15 text-blue-700 dark:text-blue-400 border-blue-600/30",
     none: "bg-secondary text-muted-foreground border-border",
   };
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border ${colors[source]}`}>
+    <span className={`inline-flex max-w-full flex-wrap items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border ${colors[source]}`}>
       <span className="font-medium">{label}</span>
       <span className="opacity-70">·</span>
-      <span className="truncate max-w-[140px]">{model}</span>
+      <span className="min-w-0 break-all leading-snug">{model}</span>
     </span>
   );
+}
+
+// The API represents "unlimited" credits with a 2^31-1-style sentinel
+// (2147483647). Never print it raw: format real numbers with commas and
+// show the sentinel as "Unlimited".
+function fmtCredits(n: number): string {
+  return n >= 2_000_000_000 ? "Unlimited" : n.toLocaleString();
 }
 
 // ─── Credit Mini Bar ─────────────────────────────────────
@@ -106,7 +113,7 @@ function CreditMiniBar({ row }: { row: UserAiAllocation }) {
   if (c.dailyTotal === 0 && c.monthlyTotal === 0) {
     return <span className="text-[10px] text-muted-foreground">No credits</span>;
   }
-  const pct = c.dailyTotal > 0 ? Math.round((c.dailyRemaining / c.dailyTotal) * 100) : 0;
+  const pct = c.dailyTotal >= 2_000_000_000 ? 100 : c.dailyTotal > 0 ? Math.round((c.dailyRemaining / c.dailyTotal) * 100) : 0;
   const color = pct > 50 ? "bg-emerald-500" : pct > 20 ? "bg-amber-500" : "bg-red-500";
   return (
     <div className="flex items-center gap-2 min-w-[120px]">
@@ -114,7 +121,7 @@ function CreditMiniBar({ row }: { row: UserAiAllocation }) {
         <div className={`h-full ${color} rounded-full transition-all`} style={{ width: `${pct}%` }} />
       </div>
       <span className="text-[10px] text-muted-foreground whitespace-nowrap tabular-nums">
-        {c.dailyRemaining}/{c.dailyTotal}
+        {fmtCredits(c.dailyRemaining)}/{fmtCredits(c.dailyTotal)}
       </span>
     </div>
   );
@@ -479,17 +486,17 @@ function UserDetailModal({
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-lg border border-border bg-muted p-3 text-center">
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Daily</div>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">{c.dailyRemaining}<span className="text-muted-foreground text-sm">/{c.dailyTotal}</span></div>
-                  <div className="text-[10px] text-muted-foreground">{c.dailyUsed} used</div>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">{fmtCredits(c.dailyRemaining)}<span className="text-muted-foreground text-sm">/{fmtCredits(c.dailyTotal)}</span></div>
+                  <div className="text-[10px] text-muted-foreground">{fmtCredits(c.dailyUsed)} used</div>
                 </div>
                 <div className="rounded-lg border border-border bg-muted p-3 text-center">
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Monthly</div>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">{c.monthlyRemaining}<span className="text-muted-foreground text-sm">/{c.monthlyTotal}</span></div>
-                  <div className="text-[10px] text-muted-foreground">{c.monthlyUsed} used</div>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">{fmtCredits(c.monthlyRemaining)}<span className="text-muted-foreground text-sm">/{fmtCredits(c.monthlyTotal)}</span></div>
+                  <div className="text-[10px] text-muted-foreground">{fmtCredits(c.monthlyUsed)} used</div>
                 </div>
                 <div className="rounded-lg border border-border bg-muted p-3 text-center">
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Rollover</div>
-                  <div className="text-lg font-semibold text-foreground tabular-nums">{c.rollover}</div>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">{fmtCredits(c.rollover)}</div>
                   <div className="text-[10px] text-muted-foreground">bonus credits</div>
                 </div>
               </div>
@@ -1022,7 +1029,7 @@ export function UserManagementPanel({
 
       {/* Table */}
       <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full">
+        <table className="w-full max-sm:[&_thead]:hidden max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-border max-sm:[&_tbody_tr]:py-2 max-sm:[&_td]:block max-sm:[&_td]:py-1">
           <thead>
             <tr className="border-b border-border bg-card">
               <th className="w-10 px-3 py-2.5">
