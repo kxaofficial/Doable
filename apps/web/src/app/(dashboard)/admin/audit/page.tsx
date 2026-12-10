@@ -326,7 +326,7 @@ function ConversationTable({ rows, loading }: { rows: ConversationRow[]; loading
   }
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <table className="w-full text-sm">
+      <table className="w-full text-sm max-sm:[&_thead]:hidden max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-border max-sm:[&_tbody_tr]:py-2 max-sm:[&_td]:block max-sm:[&_td]:py-1">
         <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
           <tr>
             <th className="px-3 py-2">When</th>
