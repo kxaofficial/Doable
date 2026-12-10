@@ -130,7 +130,7 @@ export function AiSettingsPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 border-b border-border mb-6 overflow-x-auto whitespace-nowrap [&>button]:shrink-0">
+      <div className="flex flex-wrap gap-1 border-b border-border mb-6 [&>button]:whitespace-nowrap">
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
