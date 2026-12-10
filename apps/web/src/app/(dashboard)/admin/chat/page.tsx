@@ -152,7 +152,7 @@ function ChatAdminInner() {
       </div>
 
       {/* Privacy notice */}
-      <div className="mb-4 p-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-[12px] text-emerald-300 flex items-start gap-2">
+      <div className="mb-4 p-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-[12px] text-emerald-700 dark:text-emerald-300 flex items-start gap-2">
         <Shield className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
         <div>
           <strong>Read-only audit view.</strong> Message content is auto-redacted (passwords, JWTs, API keys, hex blobs, DB URLs).
@@ -198,8 +198,8 @@ function ChatAdminInner() {
         </div>
       )}
 
-      <div className="rounded-lg border border-border overflow-x-auto">
-        <table className="w-full text-xs">
+      <div className="rounded-lg border border-border overflow-hidden">
+        <table className="w-full text-xs max-sm:[&_thead]:hidden max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-border max-sm:[&_tbody_tr]:py-2 max-sm:[&_td]:block max-sm:[&_td]:py-1">
           <thead className="bg-muted/40 border-b border-border">
             <tr className="text-left text-muted-foreground">
               <th className="px-3 py-2 font-medium">User</th>
@@ -302,7 +302,7 @@ function ThreadDrawer({ session, onClose }: { session: Session; onClose: () => v
         </div>
 
         {data?.redacted && (
-          <div className="px-5 py-2 bg-emerald-500/10 border-b border-emerald-500/20 text-[11px] text-emerald-300 flex items-center gap-1.5">
+          <div className="px-5 py-2 bg-emerald-500/10 border-b border-emerald-500/20 text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
             <Shield className="h-3 w-3" />
             {data.note}
           </div>
