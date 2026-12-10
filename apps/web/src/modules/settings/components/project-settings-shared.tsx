@@ -133,8 +133,8 @@ export function InfoItem({
         ) : (
           <p
             className={cn(
-              "mt-0.5 text-sm truncate",
-              mono && "font-mono text-xs"
+              "mt-0.5 text-sm break-words",
+              mono && "font-mono text-xs break-all"
             )}
             title={value}
           >
