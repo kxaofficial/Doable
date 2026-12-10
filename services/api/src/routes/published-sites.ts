@@ -1,4 +1,5 @@
 /**
+
  * Published Sites Routes
  *
  * Serves path-topology published sites (see deploy/topology.ts) from
@@ -83,6 +84,12 @@ publishedSitesRoutes.on(["GET", "HEAD"], "/*", async (c) => {
   // This router is mounted at "/sites" (see routes.ts), so c.req.path is
   // the full "/sites/<dirKey>/<rest...>" path.
   const rawPath = c.req.path;
+  // c.req.path is normalised by Hono's strict:false routing — the trailing
+  // slash is stripped before the handler runs, so it can never report
+  // whether the client asked for the slash form. Deciding the redirect
+  // below from rawPath made /sites/<dirKey>/ 308 to itself forever
+  // (verified locally + live). The raw request URL keeps the exact path.
+  const urlPath = new URL(c.req.url).pathname;
   const rest = rawPath.replace(/^\/sites\/?/, "");
   const segments = rest.split("/").filter((s) => s.length > 0);
   const dirKey = segments[0];
@@ -94,8 +101,8 @@ publishedSitesRoutes.on(["GET", "HEAD"], "/*", async (c) => {
   // Canonicalise the bare site root to a trailing slash so the SPA's
   // absolute base (/sites/<dirKey>/) lines up — mirrors the Caddyfile's
   // @published_noslash 308 redirect.
-  if (segments.length === 1 && !rawPath.endsWith("/")) {
-    return c.redirect(`${rawPath}/`, 308);
+  if (segments.length === 1 && !urlPath.endsWith("/")) {
+    return c.redirect(`${urlPath}/`, 308);
   }
 
   const siteRoot = path.resolve(SITES_ROOT, dirKey);
