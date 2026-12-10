@@ -2018,7 +2018,7 @@ function EditorPageInner() {
   useEffect(() => {
     try {
       const stored = Number(localStorage.getItem("doable_editor_split"));
-      if (Number.isFinite(stored) && stored >= 15 && stored <= 85) {
+      if (Number.isFinite(stored) && stored >= 2 && stored <= 98) {
         setSplitPos(stored);
       }
     } catch {
@@ -2114,6 +2114,10 @@ function EditorPageInner() {
   const finalReloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  // True while the user is at/near the bottom of the chat message list.
+  // Streaming auto-scroll may only follow new content while this is true.
+  const chatNearBottomRef = useRef(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -2946,9 +2950,24 @@ function EditorPageInner() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedFile, activeTab, closeFileTab]);
 
-  // Scroll chat to bottom on new messages
+  // Track whether the user is at/near the bottom of the chat message list.
+  const handleChatScroll = useCallback(() => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    chatNearBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  }, []);
+
+  // Scroll chat to bottom on new messages — scroll ONLY the chat message
+  // container itself, and only while the user is already at/near its bottom.
+  // Never scrollIntoView here: it scrolls every scrollable ancestor (the
+  // window and neighbouring panels included), which made the whole screen
+  // drift on its own while the AI was streaming, even when the user had
+  // scrolled up or was looking at the preview.
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = chatScrollRef.current;
+    if (!el || !chatNearBottomRef.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   // Persist chat messages to localStorage so they survive page reloads
@@ -3776,11 +3795,14 @@ function EditorPageInner() {
       const rect = containerRef.current.getBoundingClientRect();
       if (rect.width <= 0) return;
       const x = e.clientX - rect.left;
-      // Keep both sides usable at any position: the chat never goes below
-      // 240px (or 45% of the container on very narrow screens) and always
-      // leaves at least 160px for the preview side.
-      const minChat = rect.width < 480 ? rect.width * 0.45 : 240;
-      const maxChat = Math.max(minChat, rect.width - 160);
+      // Let either side take (nearly) the whole screen: the chat can
+      // shrink to a slim 64px strip or expand until only 56px of the
+      // preview remains. In both extremes the 10px divider handle
+      // stays inside that remainder — visible and grabbable, so the
+      // user can always hold it and glide back the other way. The
+      // position tracks the pointer 1:1 (no animation while dragging).
+      const minChat = 64;
+      const maxChat = Math.max(minChat, rect.width - 56);
       const clamped = Math.max(minChat, Math.min(maxChat, x));
       setSplitPos((clamped / rect.width) * 100);
     },
@@ -5614,9 +5636,9 @@ function EditorPageInner() {
             className="flex min-w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card"
             style={{
               width: (showPreview || isPanelView) ? `${splitPos}%` : "100%",
-              minWidth: (showPreview || isPanelView) ? "240px" : undefined,
+              minWidth: (showPreview || isPanelView) ? "64px" : undefined,
               maxWidth: (showPreview || isPanelView)
-                ? "calc(100% - 160px)"
+                ? "calc(100% - 56px)"
                 : undefined,
             }}
           >
@@ -5646,7 +5668,7 @@ function EditorPageInner() {
             ) : (
             <>
             {/* Messages */}
-            <div className="flex-1 min-w-0 overflow-y-auto px-4 pt-4 space-y-4 scrollbar-thin flex flex-col">
+            <div ref={chatScrollRef} onScroll={handleChatScroll} className="flex-1 min-w-0 overflow-y-auto px-4 pt-4 space-y-4 scrollbar-thin flex flex-col">
               <div className="flex-1" />
               {messages.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-full text-center px-6">
