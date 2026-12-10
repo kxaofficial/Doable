@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import {
   apiAddCopilotAccount,
   apiListCopilotAccounts,
@@ -191,10 +192,10 @@ function CopilotOAuthCallbackInner() {
           <p className="text-red-400">{error}</p>
           {!isPopup && (
             <button
-              onClick={() => router.push("/ai-settings")}
+              onClick={() => backOrPush(router, "/ai-settings")}
               className="mt-2 rounded-lg bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700 transition-colors"
             >
-              Back to AI Settings
+              Back
             </button>
           )}
         </>
