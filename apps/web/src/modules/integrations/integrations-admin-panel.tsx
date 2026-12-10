@@ -613,7 +613,7 @@ export function IntegrationsAdminPanel({ workspaceId: propWorkspaceId }: Integra
                               <AlertTriangle className="h-3.5 w-3.5 text-yellow-500" />
                             )}
                           </div>
-                          <p className="text-xs text-muted-foreground truncate">
+                          <p className="text-xs text-muted-foreground break-words line-clamp-2">
                             {isEnvConfigured && (
                               <span className="text-blue-600 dark:text-blue-400">[{envInfo!.source}] </span>
                             )}
