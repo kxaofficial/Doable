@@ -59,10 +59,31 @@ const nextConfig: NextConfig = {
       { source: '/settings/billing', destination: '/billing', permanent: false },
     ];
   },
-  async rewrites() {
-        // API origin for server-side proxying, using the same env var and
-    // fallback the rest of the web app uses for API calls.
-    const apiOrigin = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+    async rewrites() {
+    // API origin for server-side proxying, using the same env var and
+    // fallback the rest of the web app uses for API calls. One exception:
+    // the value is not always a usable URL at build time. The published
+    // Docker image is built with NEXT_PUBLIC_API_URL=__DOABLE_API_URL__
+    // (see deployment/docker/Dockerfile) — a placeholder the container's
+    // runtime entrypoint sed-replaces inside the client bundle at startup.
+    // A rewrite destination never survives that path: `next build`
+    // validates it immediately and rejects anything that doesn't start
+    // with `/`, `http://`, or `https://`. So when the env value isn't a
+    // valid http(s) URL (the placeholder, or any malformed value), fall
+    // back to the production API origin. Builds that set a real
+    // NEXT_PUBLIC_API_URL (local compose builds, source deploys) still
+    // override it, and the client bundle is unaffected — it keeps using
+    // the env var (and its runtime placeholder replacement) as before.
+    const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+    let apiOrigin = rawApiUrl;
+    try {
+      const parsedApiUrl = new URL(rawApiUrl);
+      if (parsedApiUrl.protocol !== "http:" && parsedApiUrl.protocol !== "https:") {
+        throw new Error("NEXT_PUBLIC_API_URL is not an http(s) URL");
+      }
+    } catch {
+      apiOrigin = "https://api.kxaibot.com";
+    }
 return [
       // Bare /favicon.ico requests (crawlers, browsers without <link rel="icon">)
       // are served by the dynamic icon.tsx route. Standalone build doesn't auto-alias
