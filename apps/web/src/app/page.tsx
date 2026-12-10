@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -39,20 +39,22 @@ export default function HomePage() {
 
   // Landing prompt toolbar — wired with the SAME shared hooks the
   // logged-in dashboard prompt uses (useAttachments + useSpeechRecognition),
-  // so attach / screenshot / voice behave identically before sign-up.
+  // so attach / voice behave identically before sign-up.
   const landingAttachments = useAttachments();
-  const screenshotInputRef = useRef<HTMLInputElement | null>(null);
+  // The MonitorSmartphone button is NOT generic attach: it is the
+  // screenshot-to-app entry point (the original pre-sign-up markup already
+  // labeled it title="Screenshot", and the dashboard prompt has no such
+  // button). It gets its OWN attachments instance so the chosen image is
+  // tracked separately and rendered as the distinct reference-screenshot
+  // chip below, never mixed into the generic attachment row.
+  const screenshotAttachments = useAttachments();
+  const screenshot = screenshotAttachments.attachments[0];
   const speech = useSpeechRecognition((transcript: string) => {
     setPrompt((prev) => (prev ? prev + " " + transcript : transcript));
   });
-
-  function handleScreenshotChange(e: ChangeEvent<HTMLInputElement>) {
-    // Reuse the attachments pipeline (images are resized/thumbnailed by
-    // useAttachments). handleFileChange resets the main attach input; reset
-    // this one too so the same screenshot can be picked twice in a row.
-    void landingAttachments.handleFileChange(e);
-    e.target.value = "";
-  }
+  // Shown under the prompt box when voice input is unavailable in the
+  // visitor's browser, so the mic button is never silently dead.
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   // Redirect to dashboard if already authenticated
   // Redirect to dashboard if already authenticated
@@ -65,8 +67,21 @@ export default function HomePage() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!prompt.trim()) return;
-    const encoded = encodeURIComponent(prompt.trim());
+    // A reference screenshot on its own is a complete request ("recreate
+    // this"); with typed text too, annotate the prompt so the screenshot's
+    // purpose survives the ?prompt= hand-off into sign-up / the dashboard
+    // (attachment files themselves still can't cross sign-up — only the
+    // prompt text does).
+    const typed = prompt.trim();
+    const base =
+      typed ||
+      (screenshot ? "Recreate the attached screenshot as an app" : "");
+    if (!base) return;
+    const finalPrompt =
+      screenshot && typed
+        ? `${base}\n\n[I've attached a screenshot — please recreate it as an app.]`
+        : base;
+    const encoded = encodeURIComponent(finalPrompt);
     // Already logged in → go directly to dashboard with prompt
     const token = localStorage.getItem("doable_access_token");
     if (token) {
@@ -133,7 +148,12 @@ export default function HomePage() {
       </nav>
 
       {/* ─── Hero Section ────────────────────────────────────── */}
-      <section className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center overflow-hidden px-4">
+      {/* Mobile: size to content (py-16). The old min-h-[calc(100vh-4rem)]
+          forced a full viewport of mostly-empty gradient on phones — and
+          100vh is the LARGE viewport height on mobile browsers, taller
+          than the visible screen — which read as a full blank screen to
+          scroll through. sm+ keeps the exact full-screen desktop hero. */}
+      <section className="relative flex flex-col items-center justify-center overflow-hidden px-4 py-16 sm:min-h-[calc(100vh-4rem)] sm:py-0">
         {/* Gradient background */}
         <div className="pointer-events-none absolute inset-0">
           {/* Top: deep brand glow */}
@@ -162,7 +182,10 @@ export default function HomePage() {
             <div className="rounded-2xl border border-gray-800 bg-[#1a1a1a] p-3 shadow-2xl shadow-black/50 transition-colors focus-within:border-gray-600">
               <textarea
                 value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  if (voiceNotice) setVoiceNotice(null);
+                }}
                 placeholder="What do you want Kxai bot to do?"
                 rows={3}
                 className="w-full resize-none bg-transparent px-2 pt-1 text-sm text-white placeholder:text-gray-500 focus:outline-none sm:text-base"
@@ -173,6 +196,34 @@ export default function HomePage() {
                   }
                 }}
               />
+              {/* Reference-screenshot chip — deliberately distinct from the
+                  generic attachment row below: brand-tinted, labeled, and
+                  carrying the screenshot-to-app meaning into submit. */}
+              {screenshot && (
+                <div className="px-2 pb-1 pt-2">
+                  <div className="relative inline-flex items-center gap-2 rounded-lg border border-brand-500/60 bg-brand-500/10 p-1.5 pr-3">
+                    <img
+                      src={screenshot.preview || screenshot.data}
+                      alt={screenshot.name}
+                      className="h-12 w-12 rounded-md object-cover"
+                    />
+                    <span className="flex items-center gap-1.5 text-[11px] font-medium text-brand-300">
+                      <MonitorSmartphone className="h-3.5 w-3.5 shrink-0" />
+                      Screenshot to recreate
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        screenshotAttachments.removeAttachment(screenshot.id)
+                      }
+                      className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-gray-700 bg-gray-800 text-gray-400 transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white"
+                      title="Remove screenshot"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
               {/* Attachment preview thumbnails — same markup pattern as the
                   dashboard prompt's ChatInput, in the landing palette. The
                   remove button is always visible (not hover-only) so it
@@ -219,9 +270,9 @@ export default function HomePage() {
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => screenshotInputRef.current?.click()}
+                    onClick={screenshotAttachments.openFilePicker}
                     className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
-                    title="Screenshot"
+                    title="Add a screenshot to recreate"
                   >
                     <MonitorSmartphone className="h-5 w-5" />
                   </button>
@@ -239,11 +290,20 @@ export default function HomePage() {
                       <Mic className="h-5 w-5" />
                     </button>
                   ) : (
+                    // Never a silently-dead disabled button: on browsers
+                    // without speech recognition (e.g. iPhone in-app
+                    // browsers / WKWebView, where neither SpeechRecognition
+                    // nor webkitSpeechRecognition exists) a tap explains
+                    // the situation under the prompt box instead.
                     <button
                       type="button"
-                      disabled
-                      className="cursor-not-allowed rounded-lg p-2 text-gray-500 opacity-50"
-                      title="Voice input isn't supported in this browser. Try Chrome or Edge."
+                      onClick={() =>
+                        setVoiceNotice(
+                          "Voice input isn't supported in this browser. On iPhone, open this page in Safari to type with your voice — or just type your idea in the box above."
+                        )
+                      }
+                      className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+                      title="Voice input"
                     >
                       <Mic className="h-5 w-5" />
                     </button>
@@ -251,15 +311,17 @@ export default function HomePage() {
                   <button
                     type="submit"
                     className="ml-1 rounded-full bg-gray-700 p-2 text-white transition-colors hover:bg-gray-600 disabled:opacity-40"
-                    disabled={!prompt.trim()}
+                    disabled={!prompt.trim() && !screenshot}
                   >
                     <ArrowUp className="h-5 w-5" />
                   </button>
                 </div>
               </div>
-              {/* Hidden file inputs — same pattern as the dashboard page:
-                  one general picker (all accepted types), one image-only
-                  picker behind the Screenshot button. */}
+              {/* Hidden file inputs: one general picker (all accepted
+                  types) behind +, and the screenshot flow's OWN image-only
+                  input behind the MonitorSmartphone button. Picking a
+                  screenshot replaces any previous one (clearAll first) —
+                  there is exactly one reference screenshot. */}
               <input
                 ref={landingAttachments.fileInputRef}
                 type="file"
@@ -269,20 +331,25 @@ export default function HomePage() {
                 onChange={landingAttachments.handleFileChange}
               />
               <input
-                ref={screenshotInputRef}
+                ref={screenshotAttachments.fileInputRef}
                 type="file"
                 accept="image/*"
-                multiple
                 className="hidden"
-                onChange={handleScreenshotChange}
+                onChange={(e) => {
+                  screenshotAttachments.clearAll();
+                  void screenshotAttachments.handleFileChange(e);
+                }}
               />
             </div>
           </form>
-          {/* Voice-input failures surface here instead of failing silently
-              (the dashboard equivalent is a toast). */}
-          {speech.error && (
+          {/* Voice-input failures — and the unsupported-browser notice —
+              surface here instead of failing silently (the dashboard
+              equivalent is a toast). */}
+          {speech.error ? (
             <p className="mt-3 text-center text-xs text-red-400">{speech.error}</p>
-          )}
+          ) : voiceNotice ? (
+            <p className="mt-3 text-center text-xs text-amber-300">{voiceNotice}</p>
+          ) : null}
         </div>
       </section>
 
@@ -306,7 +373,7 @@ export default function HomePage() {
       </section>
 
       {/* ─── How It Works ────────────────────────────────────── */}
-      <section id="how-it-works" className="relative z-10 overflow-hidden py-24">
+      <section id="how-it-works" className="relative z-10 overflow-hidden py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="mb-4 text-center text-3xl font-bold sm:text-4xl">
             How you Do it with Kxai bot
@@ -347,7 +414,7 @@ export default function HomePage() {
       </section>
 
       {/* ─── Features Grid ───────────────────────────────────── */}
-      <section id="features" className="relative z-10 border-t border-gray-800/50 py-24">
+      <section id="features" className="relative z-10 border-t border-gray-800/50 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="mb-4 text-center text-3xl font-bold sm:text-4xl">
             Everything you need to get it done
@@ -397,7 +464,7 @@ export default function HomePage() {
       </section>
 
       {/* ─── CTA Section ─────────────────────────────────────── */}
-      <section id="pricing" className="relative z-10 overflow-hidden py-24">
+      <section id="pricing" className="relative z-10 overflow-hidden py-16 sm:py-24">
         <div className="relative mx-auto max-w-3xl px-4 text-center">
           {/* Background glow */}
           <div className="pointer-events-none absolute inset-0">
