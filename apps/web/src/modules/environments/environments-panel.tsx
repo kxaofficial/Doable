@@ -107,7 +107,7 @@ function TemplateGallery({ workspaceId, open, onClose, onCloned }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
       <div className="w-full max-w-lg rounded-lg border bg-background shadow-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <div className="flex items-center gap-2"><LayoutGrid className="h-4 w-4" /><h3 className="text-sm font-semibold">Environment Templates</h3></div>
           <button onClick={onClose} className="rounded-md p-1 hover:bg-muted"><X className="h-4 w-4" /></button>
         </div>
@@ -163,12 +163,12 @@ function WorkspaceEnvironmentsView({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <Boxes className="h-4 w-4" /><h2 className="text-sm font-semibold">Environments</h2>
           <Badge variant="secondary" className="text-[10px]">{environments.length}</Badge>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <button onClick={() => void refresh()} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" title="Refresh"><RefreshCw className="h-3.5 w-3.5" /></button>
           <button onClick={() => setShowTemplates(true)} className="flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs hover:bg-muted"><LayoutGrid className="h-3.5 w-3.5" /> Templates</button>
           <label className="flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs hover:bg-muted cursor-pointer">
