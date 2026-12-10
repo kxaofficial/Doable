@@ -96,6 +96,7 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
   const [period, setPeriod] = useState<Period>("30d");
   const [usage, setUsage] = useState<WorkspaceUsage | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
+  const [projectNames, setProjectNames] = useState<Record<string, string>>({});
 
   const loadExtras = useCallback(async () => {
     setLoading(true);
@@ -134,6 +135,22 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
   );
 
   useEffect(() => { void loadExtras(); }, [loadExtras]);
+
+  // Resolve project names for the Top projects table (usage rows carry only IDs)
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<{ data: { id: string; name: string }[] }>(
+      `/projects?workspaceId=${workspaceId}&pageSize=100`,
+    )
+      .then((res) => {
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const p of res.data ?? []) map[p.id] = p.name;
+        setProjectNames(map);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [workspaceId]);
   useEffect(() => { void loadUsage(period); }, [loadUsage, period]);
 
   const save = useCallback(async () => {
@@ -222,7 +239,7 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
                 <Zap className="h-3.5 w-3.5" />
                 Default system prompt
               </div>
-              <div className="mt-1 text-sm truncate" title={extras?.defaultSystemPrompt ?? "(none)"}>
+              <div className="mt-1 text-sm break-words" title={extras?.defaultSystemPrompt ?? "(none)"}>
                 {extras?.defaultSystemPrompt
                   ? extras.defaultSystemPrompt.slice(0, 80) + (extras.defaultSystemPrompt.length > 80 ? "…" : "")
                   : <span className="text-muted-foreground">none set</span>}
@@ -233,7 +250,7 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
                 <Brain className="h-3.5 w-3.5" />
                 Default embedding model
               </div>
-              <div className="mt-1 text-sm font-mono truncate">
+              <div className="mt-1 text-sm font-mono break-all">
                 {extras?.defaultEmbeddingModel ?? <span className="font-sans text-muted-foreground">platform default</span>}
               </div>
             </div>
@@ -249,7 +266,7 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
               rows={5}
               maxLength={4096}
               disabled={!isAdmin}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono disabled:opacity-60"
+              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono leading-6 disabled:opacity-60"
             />
             <p className="mt-1 text-xs text-muted-foreground">
               Prepended to every chat call for projects in this workspace that don't have their own
@@ -367,7 +384,7 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
             <div>
               <p className="mb-2 text-xs font-medium text-muted-foreground">By mode</p>
               <div className="overflow-hidden rounded-md border">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm max-sm:[&_thead]:hidden max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-border max-sm:[&_tbody_tr]:py-2 max-sm:[&_td]:block max-sm:[&_td]:py-1">
                   <thead className="bg-muted/30 text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">Mode</th>
@@ -395,7 +412,7 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
             <div>
               <p className="mb-2 text-xs font-medium text-muted-foreground">Top projects</p>
               <div className="overflow-hidden rounded-md border">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm max-sm:[&_thead]:hidden max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-border max-sm:[&_tbody_tr]:py-2 max-sm:[&_td]:block max-sm:[&_td]:py-1">
                   <thead className="bg-muted/30 text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">Project</th>
@@ -406,10 +423,10 @@ export function DoableAiWorkspaceTab({ workspaceId, isAdmin, addToast }: Props) 
                   <tbody>
                     {usage.perProject.map((row) => (
                       <tr key={row.projectId ?? "(orphan)"} className="border-t">
-                        <td className="px-3 py-2 font-mono text-xs">
+                        <td className="px-3 py-2 text-xs">
                           {row.projectId ? (
-                            <Link href={`/projects/${row.projectId}/settings?tab=doable-ai`} className="text-brand-400 hover:text-brand-300 underline underline-offset-2">
-                              {row.projectId.slice(0, 8)}…
+                            <Link href={`/projects/${row.projectId}/settings?tab=doable-ai`} className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 underline underline-offset-2 break-words" title={row.projectId}>
+                              {projectNames[row.projectId] ?? `${row.projectId.slice(0, 8)}…`}
                             </Link>
                           ) : (
                             "(orphan)"
