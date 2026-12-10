@@ -21,7 +21,9 @@ function resolveTheme(): "dark" | "light" {
   // Legacy fallback
   const legacy = localStorage.getItem("doable_dark_mode");
   if (legacy === "false") return "light";
-  return "dark";
+  if (legacy === "true") return "dark";
+  // No saved preference: the default is System — follow the device.
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function apply(theme: "dark" | "light") {
