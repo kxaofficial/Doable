@@ -23,6 +23,13 @@ export function PreviewPanel() {
   const [deviceMode, setDeviceMode] = useState<DeviceMode>("desktop");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasError, setHasError] = useState(false);
+  // White-flash mask: same defect as the editor page — a fresh iframe paints
+  // white from inside its own document until the previewed app's first paint,
+  // and `previewLoading` starts false and only flips on refresh/navigate, so
+  // the initial load is uncovered. A solid theme-background overlay sits
+  // above the iframe until its load event fires, then fades and unmounts.
+  const [iframeDocLoaded, setIframeDocLoaded] = useState(false);
+  const [loadMaskVisible, setLoadMaskVisible] = useState(true);
   const prevStreamingRef = useRef(isStreaming);
   const hmrConnectedRef = useRef(false);
   const lastHmrUpdateRef = useRef(0);
@@ -76,8 +83,32 @@ export function PreviewPanel() {
   // Reset HMR state when iframe reloads (e.g. new project, manual refresh)
   const onLoadWithHmrReset = useCallback(() => {
     hmrConnectedRef.current = false;
+    setIframeDocLoaded(true);
     onLoad();
   }, [onLoad]);
+
+  // Re-arm the white-flash mask whenever a fresh document load begins:
+  // a new project, or a refresh/navigate (both raise previewLoading).
+  useEffect(() => {
+    setIframeDocLoaded(false);
+    setLoadMaskVisible(true);
+  }, [projectId]);
+
+  const prevPreviewLoadingRef = useRef(previewLoading);
+  useEffect(() => {
+    if (previewLoading && !prevPreviewLoadingRef.current) {
+      setIframeDocLoaded(false);
+      setLoadMaskVisible(true);
+    }
+    prevPreviewLoadingRef.current = previewLoading;
+  }, [previewLoading]);
+
+  // After load, fade the mask out and unmount it so it never blocks input.
+  useEffect(() => {
+    if (!iframeDocLoaded) return;
+    const t = setTimeout(() => setLoadMaskVisible(false), 350);
+    return () => clearTimeout(t);
+  }, [iframeDocLoaded]);
 
   // ─── Auto-refresh after AI code generation ──────────────────
   // When streaming transitions from true -> false, the AI finished.
@@ -306,6 +337,29 @@ export function PreviewPanel() {
             allow="microphone; autoplay; clipboard-write"
             title="Project preview"
           />
+
+          {/* White-flash mask — solid theme-background overlay ABOVE the
+              iframe while its document loads (the white paint comes from
+              inside the iframe's own document, which the iframe element's
+              background cannot cover). Fades out on the load event and
+              unmounts; pointer events are released as the fade starts. */}
+          {loadMaskVisible && !hasError && (
+            <div
+              aria-hidden={iframeDocLoaded}
+              className={`absolute inset-0 z-10 flex items-center justify-center bg-background transition-opacity duration-300 ${
+                iframeDocLoaded
+                  ? "pointer-events-none opacity-0"
+                  : "opacity-100"
+              }`}
+            >
+              <div className="flex flex-col items-center gap-2">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <span className="text-xs text-muted-foreground">
+                  Loading preview...
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
