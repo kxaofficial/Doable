@@ -7,8 +7,8 @@
  * backend search endpoint and renders a results table linking to detail pages.
  */
 import { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import { ArrowLeft, Activity, Loader2, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { usePlatformAdmin } from "@/hooks/use-platform-admin";
@@ -65,7 +65,7 @@ function AdminTracePageInner() {
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
         <ShieldCheck className="h-12 w-12" />
         <p className="font-medium text-foreground">Platform admin access required</p>
-        <Button variant="outline" size="sm" onClick={() => router.push("/dashboard")}>
+        <Button variant="outline" size="sm" onClick={() => backOrPush(router, "/dashboard")}>
           <ArrowLeft className="mr-2 h-3.5 w-3.5" /> Back
         </Button>
       </div>
@@ -76,12 +76,13 @@ function AdminTracePageInner() {
     <div className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-6xl px-8 py-8">
         <div className="mb-2 flex items-center gap-3">
-          <Link
-            href="/admin"
+          <button
+            type="button"
+            onClick={() => backOrPush(router, "/admin")}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Admin
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back
+          </button>
         </div>
         <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-foreground">
           <Activity className="h-6 w-6 text-brand-400" />
