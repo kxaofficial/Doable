@@ -301,8 +301,8 @@ export function FileTree() {
                     return <Icon className="h-3.5 w-3.5 flex-none text-muted-foreground" />;
                   })()}
                   <div className="flex flex-col items-start min-w-0">
-                    <span className="truncate text-sm">{node.name}</span>
-                    <span className="truncate text-[10px] text-muted-foreground/60 font-mono">
+                    <span className="break-all leading-snug text-sm" title={node.path}>{node.name}</span>
+                    <span className="break-all text-[10px] text-muted-foreground/60 font-mono">
                       {node.path}
                     </span>
                   </div>
