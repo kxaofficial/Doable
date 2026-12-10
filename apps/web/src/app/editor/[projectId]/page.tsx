@@ -5212,7 +5212,7 @@ function EditorPageInner() {
         </div>
 
         {/* Center: View toggle icon buttons */}
-        <div className="flex items-center gap-0.5 rounded-xl bg-muted border border-border p-0.5">
+        <div className="flex min-w-0 items-center gap-0.5 rounded-xl bg-muted border border-border p-0.5">
           <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-none">
           {/* Core toolbar buttons */}
           {([
@@ -5380,8 +5380,8 @@ function EditorPageInner() {
           </div>
         </div>
 
-        {/* Preview controls inline in top bar */}
-        <div className="flex items-center gap-1">
+        {/* Preview controls inline in top bar (hidden below lg: no room on phones/tablets) */}
+        <div className="hidden items-center gap-1 lg:flex">
           {isEditingRoute ? (
             <form
               className="flex items-center gap-1 rounded-full bg-muted border border-[#4D91FF] px-2.5 py-1"
