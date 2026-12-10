@@ -51,7 +51,7 @@ export function DashboardToolbar({
   return (
     <div className="flex flex-col gap-3 mb-6">
       {/* Row 1: Tab Bar */}
-      <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pl-1 md:pl-0">
+      <div className="flex flex-wrap items-center gap-1 pl-1 md:pl-0">
         {TABS.map((tab) => (
           <button
             key={tab.key}
