@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Footer() {
   return (
-    <footer className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-border bg-card px-4 py-2 text-xs text-muted-foreground sm:h-10 sm:flex-nowrap sm:py-0">
+    <footer className="flex h-10 flex-nowrap items-center justify-center gap-x-1.5 border-t border-border bg-card px-2 text-[11px] text-muted-foreground sm:gap-x-4 sm:px-4 sm:text-xs">
       <span className="whitespace-nowrap">&copy; {new Date().getFullYear()} Kxai bot</span>
       <span className="text-border">·</span>
       <Link href="/terms" className="whitespace-nowrap hover:text-foreground transition-colors">Terms</Link>
