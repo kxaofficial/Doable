@@ -15,6 +15,21 @@ import {
   DeleteAccountDialog,
 } from "./settings-sections";
 
+// The raw UA platform string ("X11; Linux x86_64") is meaningless to users —
+// show a friendly device name for the current session instead.
+function friendlyDeviceLabel(): string {
+  if (typeof navigator === "undefined") return "Unknown Device";
+  const ua = navigator.userAgent;
+  const platform = ua.split("(")[1]?.split(")")[0] ?? "";
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/iPad/.test(ua)) return "iPad";
+  if (/Android/.test(ua)) return "Android device";
+  if (/Windows/.test(platform)) return "Windows PC";
+  if (/Macintosh|Mac OS X/.test(platform)) return "Mac";
+  if (/Linux|X11/.test(platform)) return "Linux PC";
+  return platform || "Unknown Device";
+}
+
 export default function SettingsPage() {
   const router = useRouter();
   const { user, logout, refreshUser } = useAuth();
@@ -150,7 +165,7 @@ export default function SettingsPage() {
   const sessions = [
     {
       id: "current",
-      device: typeof navigator !== "undefined" ? navigator.userAgent.split("(")[1]?.split(")")[0] ?? "Unknown Device" : "Unknown Device",
+      device: friendlyDeviceLabel(),
       icon: Monitor,
       location: "Current session",
       lastActive: "Now",
