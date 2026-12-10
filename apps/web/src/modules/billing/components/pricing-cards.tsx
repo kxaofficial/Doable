@@ -10,13 +10,31 @@ interface PricingCardsProps {
   currentPlan?: string;
   onSelect: (planId: string, interval: "monthly" | "yearly") => void;
   loading?: boolean;
+  /**
+   * When the workspace already has a Stripe subscription, selecting a
+   * plan switches the existing subscription in place (handled by the
+   * parent's onSelect) — the buttons then read Switch / Downgrade
+   * instead of always saying Upgrade, and the current plan stays
+   * selectable on its other interval so monthly ↔ yearly switches work.
+   */
+  switchMode?: boolean;
+  currentInterval?: "monthly" | "yearly" | null;
 }
+
+const TIER_RANK: Record<string, number> = {
+  free: 0,
+  pro: 1,
+  business: 2,
+  enterprise: 3,
+};
 
 export function PricingCards({
   plans,
   currentPlan = "free",
   onSelect,
   loading,
+  switchMode = false,
+  currentInterval = null,
 }: PricingCardsProps) {
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
 
@@ -60,6 +78,31 @@ export function PricingCards({
           const isPopular = plan.id === "pro";
           const price =
             interval === "yearly" ? plan.priceYearly / 12 : plan.priceMonthly;
+
+          const isCurrentInterval =
+            isCurrent &&
+            (!switchMode || currentInterval == null || currentInterval === interval);
+          let buttonLabel: string;
+          let buttonDisabled = !!loading;
+          if (isCurrentInterval) {
+            buttonLabel = "Current Plan";
+            buttonDisabled = true;
+          } else if (plan.contactSales || plan.id === "enterprise") {
+            buttonLabel = "Contact Sales";
+            buttonDisabled = true;
+          } else if (plan.id === "free") {
+            buttonLabel = "Free Forever";
+            buttonDisabled = true;
+          } else if (switchMode && isCurrent) {
+            buttonLabel = `Switch to ${interval === "yearly" ? "Yearly" : "Monthly"}`;
+          } else if (
+            switchMode &&
+            (TIER_RANK[plan.id] ?? 0) < (TIER_RANK[currentPlan] ?? 0)
+          ) {
+            buttonLabel = `Downgrade to ${plan.name}`;
+          } else {
+            buttonLabel = `Upgrade to ${plan.name}`;
+          }
 
           return (
             <div
@@ -118,7 +161,7 @@ export function PricingCards({
 
               <button
                 onClick={() => onSelect(plan.id, interval)}
-                disabled={isCurrent || loading || plan.id === "free"}
+                disabled={buttonDisabled}
                 className={cn(
                   "w-full rounded-lg px-4 py-2.5 text-sm font-medium transition-all",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
@@ -130,12 +173,8 @@ export function PricingCards({
               >
                 {loading ? (
                   <Loader2 className="mx-auto h-4 w-4 animate-spin" />
-                ) : isCurrent ? (
-                  "Current Plan"
-                ) : plan.id === "free" ? (
-                  "Free Forever"
                 ) : (
-                  `Upgrade to ${plan.name}`
+                  buttonLabel
                 )}
               </button>
             </div>
