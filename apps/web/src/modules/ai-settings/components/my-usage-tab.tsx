@@ -84,7 +84,7 @@ function GlowCard({
         <div className={`p-1.5 rounded-lg bg-muted`}>
           <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
         </div>
-        <span className="text-muted-foreground text-xs uppercase tracking-wider font-medium">{label}</span>
+        <span className="text-muted-foreground text-[11px] uppercase tracking-wide leading-snug font-medium">{label}</span>
       </div>
       <AnimatedValue value={value} loading={loading} />
     </div>
@@ -103,7 +103,8 @@ function CreditsGauge({
   label: string;
   loading: boolean;
 }) {
-  const pct = limit > 0 ? Math.min(used / limit, 1) : 0;
+  const isUnlimited = limit >= 2_000_000_000;
+  const pct = !isUnlimited && limit > 0 ? Math.min(used / limit, 1) : 0;
   const radius = 40;
   const stroke = 6;
   const circumference = 2 * Math.PI * radius;
@@ -145,16 +146,16 @@ function CreditsGauge({
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className={`text-lg font-bold ${color.split(" ")[0]}`}>
-            {limit > 0 ? Math.round(pct * 100) : "∞"}
+            {isUnlimited ? "∞" : Math.round(pct * 100)}
           </span>
           <span className="text-[10px] text-muted-foreground">
-            {limit > 0 ? "%" : ""}
+            {isUnlimited ? "" : "%"}
           </span>
         </div>
       </div>
       <span className="text-xs text-muted-foreground font-medium">{label}</span>
       <span className="text-[10px] text-muted-foreground">
-        {used.toLocaleString()} / {limit > 0 ? limit.toLocaleString() : "Unlimited"}
+        {used.toLocaleString()} / {isUnlimited ? "Unlimited" : limit.toLocaleString()}
       </span>
     </div>
   );
@@ -215,7 +216,7 @@ function BreakdownTable({
               style={{ animationDelay: `${i * 50}ms` }}
             >
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-sm text-foreground font-medium truncate max-w-[140px]">
+                <span className="min-w-0 flex-1 break-words leading-snug text-sm text-foreground font-medium" title={displayKey(item)}>
                   {displayKey(item)}
                 </span>
                 <span className="text-xs text-muted-foreground tabular-nums">{formatCost(item.totalCostUsd)}</span>
