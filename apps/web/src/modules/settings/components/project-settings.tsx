@@ -86,7 +86,7 @@ export function ProjectSettings({ projectId }: ProjectSettingsProps) {
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {/* Tab Navigation */}
-      <nav className="flex gap-1 overflow-x-auto rounded-lg border bg-muted/50 p-1">
+      <nav className="flex flex-wrap gap-1 rounded-lg border bg-muted/50 p-1">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           return (
