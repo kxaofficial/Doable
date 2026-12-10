@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import {
   ArrowLeft, Loader2, RotateCw, RefreshCw, FolderKanban, AlertTriangle,
   MessageSquare, Search, ChevronLeft, ChevronRight,
@@ -104,7 +105,7 @@ export default function ProjectsAdminPage() {
       <div className="max-w-2xl mx-auto p-8 text-center">
         <AlertTriangle className="h-8 w-8 text-amber-400 mx-auto mb-3" />
         <h1 className="text-xl font-semibold mb-2">Platform admin required</h1>
-        <Button onClick={() => router.push("/dashboard")}>Back to Dashboard</Button>
+        <Button onClick={() => backOrPush(router, "/dashboard")}>Back</Button>
       </div>
     );
   }
@@ -112,9 +113,9 @@ export default function ProjectsAdminPage() {
   return (
     <div className="max-w-7xl mx-auto p-6">
       <div className="mb-6">
-        <Link href="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3">
-          <ArrowLeft className="h-4 w-4" /> Back to Admin
-        </Link>
+        <button type="button" onClick={() => backOrPush(router, "/admin")} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3">
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600/20">
             <FolderKanban className="h-5 w-5 text-brand-400" />
