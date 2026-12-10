@@ -102,7 +102,7 @@ export function ProjectRow({
             {project.name?.charAt(0)?.toUpperCase() ?? "U"}
           </div>
           <div className="min-w-0">
-            <span className="text-sm font-medium text-foreground line-clamp-1">{project.name}</span>
+            <span className="text-sm font-medium text-foreground leading-snug break-words" title={project.name}>{project.name}</span>
             {project.description && (
               <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{project.description}</p>
             )}
