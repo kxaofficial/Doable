@@ -144,11 +144,11 @@ const nextConfig: NextConfig = {
     // previewed projects) and `unsafe-inline` (Monaco injects style tags).
     const editorCsp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
       "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
-      `img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://cdn.activepieces.com http://localhost:* http://127.0.0.1:* ${apexAllow}`,
-      `connect-src 'self' ${apexAllow} ${apexAllowWs} https://api.kxaibot.com https://*.kxaibot.com https://doable-api-txk1.onrender.com wss://api.kxaibot.com wss://*.kxaibot.com wss://doable-api-txk1.onrender.com ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* http://localhost:* http://127.0.0.1:* https://cloudflareinsights.com`,
+      `img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://cdn.activepieces.com https://api.kxaibot.com https://*.kxaibot.com https://www.google-analytics.com https://www.googletagmanager.com http://localhost:* http://127.0.0.1:* ${apexAllow}`,
+      `connect-src 'self' ${apexAllow} ${apexAllowWs} https://api.kxaibot.com https://*.kxaibot.com https://doable-api-txk1.onrender.com wss://api.kxaibot.com wss://*.kxaibot.com wss://doable-api-txk1.onrender.com ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* http://localhost:* http://127.0.0.1:* https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com`,
       `frame-src 'self' http://localhost:* http://127.0.0.1:* https://api.kxaibot.com https://*.kxaibot.com https://doable-api-txk1.onrender.com ${apexAllow}`,
       "frame-ancestors 'self'",
       "worker-src 'self' blob:",
@@ -175,11 +175,11 @@ const nextConfig: NextConfig = {
     // wired up.
     const strictCsp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline' ${scriptSrcExtra}https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com`,
+      `script-src 'self' 'unsafe-inline' ${scriptSrcExtra}https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
       "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
-      `img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://cdn.activepieces.com http://localhost:* http://127.0.0.1:* ${apexAllow}`,
-      `connect-src 'self' ${apexAllow} ${apexAllowWs} https://api.kxaibot.com https://*.kxaibot.com https://doable-api-txk1.onrender.com wss://api.kxaibot.com wss://*.kxaibot.com wss://doable-api-txk1.onrender.com ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* http://localhost:* http://127.0.0.1:* https://cloudflareinsights.com`,
+      `img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://cdn.activepieces.com https://api.kxaibot.com https://*.kxaibot.com https://www.google-analytics.com https://www.googletagmanager.com http://localhost:* http://127.0.0.1:* ${apexAllow}`,
+      `connect-src 'self' ${apexAllow} ${apexAllowWs} https://api.kxaibot.com https://*.kxaibot.com https://doable-api-txk1.onrender.com wss://api.kxaibot.com wss://*.kxaibot.com wss://doable-api-txk1.onrender.com ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* http://localhost:* http://127.0.0.1:* https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com`,
       `frame-src 'self' http://localhost:* http://127.0.0.1:* https://api.kxaibot.com https://*.kxaibot.com https://doable-api-txk1.onrender.com ${apexAllow}`,
       "frame-ancestors 'self'",
       "worker-src 'self' blob:",
