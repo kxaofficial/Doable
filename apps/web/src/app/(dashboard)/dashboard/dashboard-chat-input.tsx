@@ -138,19 +138,24 @@ export function ChatInput({
           </div>
         )}
         <div className="flex items-center justify-between border-t border-border px-3 py-2">
-          <div className="flex items-center gap-1">
+          {/* Left cluster: min-w-0 + overflow-x-auto so on phone widths it
+              scrolls internally instead of squeezing the framework pill
+              (which made "Auto-detect" wrap and overflow its borders).
+              Every child is shrink-0 with nowrap labels, so nothing is
+              ever cut or wrapped; mic/send on the right stay pinned. */}
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
             <button
               onClick={onOpenFilePicker}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               title="Attach files"
             >
               <Plus className="h-4 w-4" />
             </button>
             {/* Strategize / Work mode toggle */}
-            <div className="flex items-center rounded-full border border-border overflow-hidden ml-1">
+            <div className="flex shrink-0 items-center rounded-full border border-border overflow-hidden ml-1">
               <button
                 onClick={startMode === "plan" ? undefined : onToggleMode}
-                className={`flex items-center gap-1 px-2.5 h-7 text-[11px] font-medium transition-all ${
+                className={`flex items-center gap-1 whitespace-nowrap px-2 sm:px-2.5 h-7 text-[11px] font-medium transition-all ${
                   startMode === "plan"
                     ? "bg-blue-100 dark:bg-blue-600/20 text-blue-700 dark:text-blue-400"
                     : "text-muted-foreground hover:text-foreground"
@@ -163,7 +168,7 @@ export function ChatInput({
               <div className="w-px h-4 bg-border" />
               <button
                 onClick={startMode === "agent" ? undefined : onToggleMode}
-                className={`flex items-center gap-1 px-2.5 h-7 text-[11px] font-medium transition-all ${
+                className={`flex items-center gap-1 whitespace-nowrap px-2 sm:px-2.5 h-7 text-[11px] font-medium transition-all ${
                   startMode === "agent"
                     ? "bg-brand-100 dark:bg-brand-600/20 text-brand-700 dark:text-brand-400"
                     : "text-muted-foreground hover:text-foreground"
@@ -182,7 +187,7 @@ export function ChatInput({
               disabled={isCreating}
             />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             {isMicSupported ? (
               <button
                 onClick={onToggleMic}
@@ -298,18 +303,18 @@ function FrameworkPicker({
   const Icon = selected.icon;
 
   return (
-    <div className="relative ml-1">
+    <div className="relative ml-1 shrink-0">
       <button
         ref={btnRef}
         type="button"
         onClick={() => !disabled && setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-full border border-border px-2.5 h-7 text-[11px] font-medium text-foreground/80 hover:text-foreground hover:bg-accent/50 transition-colors"
+        className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-2 sm:px-2.5 h-7 text-[11px] font-medium text-foreground/80 hover:text-foreground hover:bg-accent/50 transition-colors"
         title="Pick framework explicitly, or let the server detect from your prompt"
         disabled={disabled}
       >
-        <Icon className={`h-3.5 w-3.5 ${selected.color}`} />
-        <span>{selected.label}</span>
-        <ChevronDown className={`h-3 w-3 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} />
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${selected.color}`} />
+        <span className="whitespace-nowrap">{selected.label}</span>
+        <ChevronDown className={`h-3 w-3 shrink-0 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && createPortal(
