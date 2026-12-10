@@ -171,6 +171,11 @@ export const COMMUNICATION_INTEGRATIONS: Record<string, IntegrationDefinition> =
         "https://www.googleapis.com/auth/gmail.compose",
       ],
       // PKCE not needed for confidential clients (server-side with client_secret)
+      // access_type=offline is required for Google to issue a refresh_token;
+      // without it the connection dies when the access token expires (~1h)
+      // and refreshOAuth2Token has nothing to refresh with. Matches the
+      // GOOGLE_OAUTH_BASE pattern used by the other Google integrations.
+      extraParams: { access_type: "offline" },
     },
     actions: [
       "send_email",
