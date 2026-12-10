@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { backOrPush } from "@/lib/back-navigation";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CreditCard, Zap, ExternalLink, Loader2, CheckCircle2, XCircle, AlertTriangle, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, CreditCard, Zap, ExternalLink, Loader2, CheckCircle2, XCircle, AlertTriangle, X } from "lucide-react";
 import { PricingCards } from "@/modules/billing/components/pricing-cards";
 import { CreditDisplay } from "@/modules/billing/components/credit-display";
 import {
@@ -189,15 +189,18 @@ function BillingPage() {
       />
 
       {/* Quick Actions */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => openPortal()}
-          disabled={actionLoading || !WORKSPACE_ID}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-          Manage Subscription
-        </button>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex max-w-full flex-col items-start gap-1.5">
+          <button
+            onClick={() => openPortal()}
+            disabled={actionLoading || !WORKSPACE_ID}
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+            Manage Subscription
+          </button>
+          <ArrowUp className="animate-hint-arrow ml-1 h-4 w-4 text-brand-500" aria-hidden="true" />
+        </div>
         <button
           onClick={() => topUp(100)}
           disabled={actionLoading || !WORKSPACE_ID}
