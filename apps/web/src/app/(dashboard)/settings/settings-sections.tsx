@@ -106,7 +106,7 @@ export function ProfileSection({
             type="submit"
             size="sm"
             disabled={profileSaving || displayName.trim() === ""}
-            className="rounded-lg bg-brand-700 text-white hover:bg-brand-800"
+            className="rounded-lg bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-75"
           >
             {profileSaving ? (
               <><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />Saving...</>
@@ -218,7 +218,7 @@ export function SecuritySection({
               !confirmPassword ||
               newPassword !== confirmPassword
             }
-            className="rounded-lg bg-brand-700 text-white hover:bg-brand-800"
+            className="rounded-lg bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-75"
           >
             {passwordSaving ? (<><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />Updating...</>) : ("Update password")}
           </Button>
