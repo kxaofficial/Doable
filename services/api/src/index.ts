@@ -333,6 +333,9 @@ app.use(
 // Rate limiter for all routes EXCEPT:
 //   - /preview/* : a single Vite page load triggers many subrequests
 //     (HTML + JS chunks + CSS + assets) which would quickly exhaust 200/min
+//   - /sites/*   : published static sites — same many-subrequests-per-page
+//     profile as /preview/*, and they are public pages whose visitors
+//     share egress IPs (NAT), so per-IP limiting would break live sites
 //   - /thumbnails/* : dashboard polls these continuously
 //   - /analytics/* : telemetry beacons fire on every navigation
 //   - /admin/*    : platform-admin views auto-refresh every 5s
@@ -353,6 +356,7 @@ app.use("*", async (c, next) => {
     p === "/health" ||
     p === "/visual-edit-bridge.js" ||
     p.startsWith("/preview/") ||
+    p.startsWith("/sites/") ||
     p.startsWith("/thumbnails/") ||
     p.startsWith("/analytics/") ||
     p.startsWith("/admin/") ||
