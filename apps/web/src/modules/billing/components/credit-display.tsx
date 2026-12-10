@@ -75,7 +75,7 @@ function CreditBar({
 export function CreditDisplay({ credits, loading, className }: CreditDisplayProps) {
   if (loading) {
     return (
-      <div className={cn("space-y-4 rounded-xl border border-border bg-card p-6", className)}>
+      <div className={cn("space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6", className)}>
         <div className="h-5 w-32 animate-pulse rounded bg-muted" />
         <div className="space-y-3">
           <div className="h-2.5 w-full animate-pulse rounded bg-muted" />
@@ -87,7 +87,7 @@ export function CreditDisplay({ credits, loading, className }: CreditDisplayProp
 
   if (!credits) {
     return (
-      <div className={cn("rounded-xl border border-border bg-card p-6 text-center text-muted-foreground", className)}>
+      <div className={cn("rounded-xl border border-border bg-card p-4 text-center text-muted-foreground sm:p-6", className)}>
         No credit information available. Subscribe to a plan to get started.
       </div>
     );
@@ -114,7 +114,7 @@ export function CreditDisplay({ credits, loading, className }: CreditDisplayProp
       : PLAN_MONTHLY_LIMITS[planKey] ?? PLAN_MONTHLY_LIMITS.free ?? 0;
 
   return (
-    <div className={cn("space-y-5 rounded-xl border border-border bg-card p-6", className)}>
+    <div className={cn("space-y-5 rounded-xl border border-border bg-card p-4 sm:p-6", className)}>
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-foreground">Credits</h3>
         <div className="rounded-full bg-brand-500/10 border border-brand-500/20 px-3 py-1 text-sm font-medium text-brand-400">
@@ -198,8 +198,8 @@ export function CreditToolbarIndicator({
 
 function CreditStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-secondary border border-border p-3 text-center">
-      <p className="text-2xl font-bold tabular-nums text-foreground">{formatCredits(value)}</p>
+    <div className="min-w-0 rounded-lg bg-secondary border border-border p-2.5 text-center sm:p-3">
+      <p className="whitespace-nowrap text-[clamp(0.75rem,3.8vw,1.5rem)] font-bold leading-tight tabular-nums text-foreground sm:leading-8">{formatCredits(value)}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   );
