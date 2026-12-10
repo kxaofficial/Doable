@@ -15,6 +15,7 @@ import {
 import { startBridge, onBridgeStatus, type BridgeStatus } from "@/lib/prompt-bridge";
 import { useToasts } from "@/hooks/use-toasts";
 import { DASHBOARD_EVENTS, emitDashboardEvent, type DashboardFilter } from "@/components/dashboard/sidebar";
+import { SEARCH_FOCUS_PENDING_KEY } from "@/components/dashboard/sidebar-events";
 import type { Folder } from "@doable/shared";
 import type { ViewMode, StatusFilter, SortKey, SortDir } from "./dashboard-constants";
 import { VIEW_MODE_KEY } from "./dashboard-constants";
@@ -226,6 +227,14 @@ export function useDashboard() {
     window.addEventListener(DASHBOARD_EVENTS.SEARCH_FOCUS, handleSearchFocus);
     window.addEventListener(DASHBOARD_EVENTS.IMPORT_GITHUB, handleImportGitHub);
     window.addEventListener(DASHBOARD_EVENTS.WORKSPACE_CHANGED, handleWorkspaceChanged);
+    // Sidebar "Search" tapped on another page routes here first and leaves a
+    // pending flag (its SEARCH_FOCUS event fired before this page mounted).
+    try {
+      if (sessionStorage.getItem(SEARCH_FOCUS_PENDING_KEY)) {
+        sessionStorage.removeItem(SEARCH_FOCUS_PENDING_KEY);
+        handleSearchFocus();
+      }
+    } catch { /* storage unavailable */ }
     return () => { window.removeEventListener(DASHBOARD_EVENTS.NAVIGATE_FILTER, handleFilter); window.removeEventListener(DASHBOARD_EVENTS.NAVIGATE_FOLDER, handleFolder); window.removeEventListener(DASHBOARD_EVENTS.SEARCH_FOCUS, handleSearchFocus); window.removeEventListener(DASHBOARD_EVENTS.IMPORT_GITHUB, handleImportGitHub); window.removeEventListener(DASHBOARD_EVENTS.WORKSPACE_CHANGED, handleWorkspaceChanged); };
   }, []);
 
