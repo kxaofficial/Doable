@@ -19,6 +19,7 @@ import { connectorProxyRoutes } from "./routes/connector-proxy.js";
 import { runtimeRoutes, workspaceRuntimeRoutes } from "./routes/runtime.js";
 import { buildStreamRoutes } from "./routes/build-stream.js";
 import { thumbnailRoutes } from "./routes/thumbnails.js";
+import { publishedSitesRoutes } from "./routes/published-sites.js";
 import { analyticsRoutes } from "./routes/analytics.js";
 import { aiSettingsRoutes } from "./routes/ai-settings.js";
 import { sandboxRoutes } from "./routes/sandbox-rules.js";
@@ -73,6 +74,12 @@ export function mountRoutes(app: Hono): void {
 app.route("/__gemini-proxy", geminiProxyRoutes);
 app.route("/health", healthRoutes);
 app.route("/artifacts", artifactsRoutes);
+// Published static sites (path publish topology) — serves SITES_DIR under
+// /sites/<dirKey>/ with an SPA fallback. No auth: published sites are
+// public by definition. Mounted early, before the preview proxy and the
+// wildcard-auth framework router at the bottom of this file, so requests
+// for /sites/* are never intercepted.
+app.route("/sites", publishedSitesRoutes);
 app.route("/internal", internalRoutes);
 app.route("/auth", authRoutes);
 // Preview reverse proxy — forwards /preview/:projectId/* to the Vite dev server.
