@@ -49,11 +49,49 @@ export interface Plan {
   description: string;
   priceMonthly: number;
   priceYearly: number;
+  contactSales?: boolean;
   features: string[];
   dailyCredits: number;
   monthlyCredits: number;
   maxProjects: number;
   maxMembers: number;
+}
+
+export interface SubscriptionDetail {
+  plan: string;
+  planId: string;
+  status: string;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAt: string | null;
+  canceledAt: string | null;
+  cancelAtPeriodEnd: boolean;
+  interval: "monthly" | "yearly" | null;
+  priceId: string | null;
+  amountCents: number | null;
+  currency: string | null;
+  mode: string;
+}
+
+export interface BillingInvoice {
+  id: string;
+  number: string | null;
+  description: string | null;
+  amountCents: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  hostedInvoiceUrl: string | null;
+  invoicePdf: string | null;
+}
+
+export interface PaymentMethodInfo {
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
 }
 
 export interface Subscription {
@@ -225,6 +263,84 @@ export function useSubscription(workspaceId: string | undefined) {
   return { subscription, loading, refresh };
 }
 
+export function useSubscriptionDetail(workspaceId: string | undefined) {
+  const [detail, setDetail] = useState<SubscriptionDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(() => {
+    if (!workspaceId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    fetch(`${API_URL}/billing/subscription?workspaceId=${workspaceId}`, {
+      headers: getAuthHeaders(),
+    })
+      .then((r) => r.json())
+      .then((res) => setDetail(res.data ?? null))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [workspaceId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  return { detail, loading, refresh };
+}
+
+export function useInvoices(workspaceId: string | undefined) {
+  const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(() => {
+    if (!workspaceId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    fetch(`${API_URL}/billing/invoices?workspaceId=${workspaceId}`, {
+      headers: getAuthHeaders(),
+    })
+      .then((r) => r.json())
+      .then((res) => setInvoices(res.data ?? []))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [workspaceId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  return { invoices, loading, refresh };
+}
+
+export function usePaymentMethod(workspaceId: string | undefined) {
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(() => {
+    if (!workspaceId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    fetch(`${API_URL}/billing/payment-method?workspaceId=${workspaceId}`, {
+      headers: getAuthHeaders(),
+    })
+      .then((r) => r.json())
+      .then((res) => setPaymentMethod(res.data ?? null))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [workspaceId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  return { paymentMethod, loading, refresh };
+}
+
 export function useBillingActions(workspaceId: string | undefined) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -312,5 +428,90 @@ export function useBillingActions(workspaceId: string | undefined) {
     }
   };
 
-  return { subscribe, openPortal, topUp, loading, error, clearError };
+  const changePlan = async (
+    planId: string,
+    interval: "monthly" | "yearly" = "monthly",
+  ): Promise<boolean> => {
+    if (!workspaceId) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/billing/change-plan`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ workspaceId, planId, interval }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to change plan");
+        return false;
+      }
+      return true;
+    } catch {
+      setError("Network error. Please try again.");
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cancelSubscription = async (): Promise<boolean> => {
+    if (!workspaceId) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/billing/cancel-subscription`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ workspaceId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to cancel subscription");
+        return false;
+      }
+      return true;
+    } catch {
+      setError("Network error. Please try again.");
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resumeSubscription = async (): Promise<boolean> => {
+    if (!workspaceId) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/billing/resume-subscription`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ workspaceId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to resume subscription");
+        return false;
+      }
+      return true;
+    } catch {
+      setError("Network error. Please try again.");
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return {
+    subscribe,
+    openPortal,
+    topUp,
+    changePlan,
+    cancelSubscription,
+    resumeSubscription,
+    loading,
+    error,
+    clearError,
+  };
 }
