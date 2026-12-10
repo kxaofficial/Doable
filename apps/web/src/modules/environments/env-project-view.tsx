@@ -91,7 +91,7 @@ export function ProjectEnvironmentView({ workspaceId, projectId }: { workspaceId
           )}
         </div>
       </div>
-      <div className="flex border-b px-1 overflow-x-auto">
+      <div className="flex flex-wrap border-b px-1">
         {ENV_TABS.map((tab) => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key)}
             className={cn("flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap",
