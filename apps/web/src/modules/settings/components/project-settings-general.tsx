@@ -92,7 +92,7 @@ export function GeneralTab({
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="A brief description of your project"
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y leading-6"
             />
           </div>
 
