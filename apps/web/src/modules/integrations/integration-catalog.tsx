@@ -175,7 +175,7 @@ export function IntegrationCatalog({
       {categories.length > 0 && (
         <div
           ref={scrollRef}
-          className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1"
+          className="flex flex-wrap gap-1.5 pb-1 -mx-1 px-1"
         >
           {allCategories.map((cat) => (
             <button
