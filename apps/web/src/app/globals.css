@@ -655,6 +655,18 @@
   animation: pulse-subtle 3s ease-in-out infinite;
 }
 
+/* Billing portal return hint arrow — gentle nudge toward the button */
+@keyframes hint-arrow-nudge {
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
+  50%       { transform: translateY(-3px); opacity: 1; }
+}
+.animate-hint-arrow {
+  animation: hint-arrow-nudge 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-hint-arrow { animation: none; opacity: 0.85; }
+}
+
 /* Tool call card running border glow */
 @keyframes border-pulse {
   0%, 100% { border-color: hsl(217 91% 60% / 0.25); }
