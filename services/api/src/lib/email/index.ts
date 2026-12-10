@@ -423,19 +423,19 @@ export async function sendTemplatedEmail<T extends TemplateType>(
   switch (template) {
     case "password-reset": {
       const d = data as PasswordResetData;
-      subject = "Reset your Doable password";
+      subject = "Reset your Kxai Bot password";
       html = passwordResetEmail(d.resetUrl, d.userName);
       break;
     }
     case "welcome": {
       const d = data as WelcomeData;
-      subject = "Welcome to Doable!";
+      subject = "Welcome to Kxai Bot!";
       html = welcomeEmail(d.userName);
       break;
     }
     case "invite": {
       const d = data as InviteData;
-      subject = `You're invited to join ${d.workspaceName} on Doable`;
+      subject = `You're invited to join ${d.workspaceName} on Kxai Bot`;
       html = inviteEmail(d.workspaceName, d.inviterName, d.acceptUrl);
       break;
     }
