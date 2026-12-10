@@ -41,9 +41,17 @@ const HMR_WS_CONNECT_RE =
   /failed to connect to websocket|\[vite\][^\n]*websocket|server connection lost|websocket connection[^\n]*fail/i;
 
 const BROWSER_LAUNCH_TIMEOUT_MS = 30_000;
+// Per-navigation budget for page.goto. Slow-starting previews (cold dev
+// server, large bundle) legitimately exceed 15s; at 15s those captures
+// failed deterministically while fast projects succeeded. 30s gives slow
+// pages room to load while the hard ceiling below still bounds the whole
+// attempt, so a genuinely dead page is given up on — just later.
+const NAVIGATION_TIMEOUT_MS = 30_000;
 // Hard ceiling on a single capture (goto + settle + health-check + screenshot).
 // On timeout we force-close the page so headless Chrome can NEVER stick around.
-const CAPTURE_TIMEOUT_MS = 30_000;
+// Must stay comfortably above NAVIGATION_TIMEOUT_MS so a slow-but-live page
+// can finish navigating and still have time to settle + screenshot.
+const CAPTURE_TIMEOUT_MS = 45_000;
 // Close the shared browser after this much inactivity so it never lingers
 // indefinitely between bursts of captures.
 const BROWSER_IDLE_MS = 3 * 60_000;
@@ -223,7 +231,7 @@ async function captureOnce(
     // Navigate with timeout — use networkidle0 to wait for all requests to settle
     await page.goto(previewUrl, {
       waitUntil: "networkidle0",
-      timeout: 15000,
+      timeout: NAVIGATION_TIMEOUT_MS,
     });
 
     // Wait a bit for any animations / transitions to settle
@@ -356,7 +364,7 @@ export async function probePreviewRuntime(
 
   const work = (async (): Promise<{ kind: "overlay" | "blank-root"; message: string } | null> => {
     await page.setViewport(VIEWPORT);
-    await page.goto(previewUrl, { waitUntil: "networkidle0", timeout: 15000 });
+    await page.goto(previewUrl, { waitUntil: "networkidle0", timeout: NAVIGATION_TIMEOUT_MS });
     // Let React mount + any HMR error overlay get injected before inspecting.
     await new Promise((r) => setTimeout(r, 1200));
 
@@ -367,7 +375,7 @@ export async function probePreviewRuntime(
       const overlay = document.querySelector("vite-error-overlay") as unknown as {
         shadowRoot?: { querySelector(s: string): { textContent: string | null } | null };
       } | null;
-      if (overlay) {
+    if (overlay) {
         const inner = overlay.shadowRoot?.querySelector(".message")?.textContent
           ?? overlay.shadowRoot?.querySelector(".message-body")?.textContent
           ?? null;
