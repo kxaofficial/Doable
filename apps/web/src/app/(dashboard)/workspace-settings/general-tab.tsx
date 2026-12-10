@@ -242,7 +242,7 @@ export function GeneralTab({
           <div className="mb-5 rounded-lg border border-border bg-secondary p-4">
             <p className="mb-3 text-sm font-medium text-foreground">Invite by email</p>
             <div className="flex gap-2">
-              <Input placeholder="colleague@company.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleInvite()} className="flex-1" />
+              <Input placeholder="colleague@company.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleInvite()} className="min-w-0 flex-1" />
               <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className="rounded-md border border-input bg-background px-3 text-sm text-foreground">
                 <option value="member">Member</option>
                 <option value="admin">Admin</option>
@@ -344,14 +344,14 @@ export function GeneralTab({
               <AlertTriangle className="h-5 w-5 text-red-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-red-300">Danger Zone</h2>
-              <p className="text-xs text-red-400/60">Irreversible actions</p>
+              <h2 className="text-lg font-semibold text-red-600 dark:text-red-300">Danger Zone</h2>
+              <p className="text-xs text-red-600/80 dark:text-red-400/70">Irreversible actions</p>
             </div>
           </div>
           <p className="mb-4 text-sm text-muted-foreground">
             Deleting this workspace will permanently remove all projects, files, and data. This cannot be undone.
           </p>
-          <Button variant="outline" onClick={() => setDeleteOpen(true)} className="border-red-800 text-red-400 hover:bg-red-500/10 hover:text-red-300">
+          <Button variant="outline" onClick={() => setDeleteOpen(true)} className="border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300">
             <Trash2 className="mr-2 h-4 w-4" />
             Delete workspace
           </Button>
