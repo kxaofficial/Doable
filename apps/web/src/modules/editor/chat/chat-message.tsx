@@ -110,7 +110,7 @@ function GlowingProgressCard({ progress }: { progress?: AgentProgressState }) {
                     <Check className="h-3 w-3 text-brand-400" />
                   )}
                 </div>
-                <span className={`text-[11px] font-medium truncate ${isSpinning ? "text-brand-100" : "text-muted-foreground"}`}>
+                <span className={`min-w-0 flex-1 break-words leading-snug text-[11px] font-medium ${isSpinning ? "text-brand-100" : "text-muted-foreground"}`}>
                   {evt.message}
                 </span>
               </div>
