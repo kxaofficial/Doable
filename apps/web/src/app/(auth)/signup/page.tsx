@@ -95,6 +95,8 @@ export default function SignupPage() {
         setIsLoading(false);
         return;
       }
+      // GA4 conversion: email signup completed (account created, tokens issued).
+      if (typeof window !== "undefined" && typeof (window as any).gtag === "function") (window as any).gtag("event", "sign_up", { method: "email" });
       const params = new URLSearchParams(window.location.search);
       const returnTo = params.get("returnTo");
       const urlPrompt = params.get("prompt");
