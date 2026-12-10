@@ -64,7 +64,7 @@ export function IntegrationCard({ item, onSelect, onConnect }: IntegrationCardPr
 
       {/* Name + Description */}
       <h3 className="text-sm font-semibold truncate mb-1">{item.displayName}</h3>
-      <p className="text-xs text-muted-foreground line-clamp-2 mb-3 min-h-[2rem]">
+      <p className="text-xs text-muted-foreground line-clamp-3 mb-3 min-h-[2rem]">
         {item.description || "No description available."}
       </p>
 
