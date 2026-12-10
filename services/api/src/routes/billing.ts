@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import type Stripe from "stripe";
 import type { AuthEnv } from "../middleware/auth.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { sql } from "../db/index.js";
@@ -15,6 +16,11 @@ import {
   createTopUpSession,
   constructWebhookEvent,
   cancelSubscription,
+  retrieveSubscription,
+  changeSubscriptionPrice,
+  setSubscriptionCancelAtPeriodEnd,
+  listCustomerInvoices,
+  getCustomerDefaultPaymentMethod,
 } from "../lib/stripe.js";
 import { PLAN_LIMITS } from "@doable/shared";
 
@@ -38,6 +44,55 @@ async function isWorkspaceMember(workspaceId: string, userId: string): Promise<b
     LIMIT 1
   `;
   return !!row;
+}
+
+/**
+ * Mirror a Stripe subscription object into the local subscriptions row,
+ * the workspace's plan, and member credit limits — the same sync the
+ * customer.subscription.updated webhook performs, done inline so the
+ * custom in-app billing page sees the new state immediately after a
+ * plan change / cancel / resume instead of waiting for the webhook
+ * round-trip. If the subscription's price doesn't match a configured
+ * plan price, the existing local plan is preserved (same net effect as
+ * the webhook, which only rewrites the workspace plan on a match).
+ */
+async function syncSubscriptionFromStripe(
+  sub: Stripe.Subscription,
+  workspaceId: string
+): Promise<void> {
+  const existing = await billing.getSubscription(workspaceId);
+  const firstItem = sub.items.data[0];
+  const priceId = firstItem?.price.id;
+  const plan = PLANS.find(
+    (p) =>
+      p.stripePriceIdMonthly === priceId || p.stripePriceIdYearly === priceId
+  );
+
+  await billing.upsertSubscription({
+    workspaceId,
+    stripeCustomerId: sub.customer as string,
+    stripeSubscriptionId: sub.id,
+    plan: plan?.id ?? existing?.plan ?? "free",
+    status: sub.status === "active" ? "active" : sub.status,
+    currentPeriodStart: firstItem
+      ? new Date(firstItem.current_period_start * 1000)
+      : undefined,
+    currentPeriodEnd: firstItem
+      ? new Date(firstItem.current_period_end * 1000)
+      : undefined,
+    cancelAt: sub.cancel_at ? new Date(sub.cancel_at * 1000) : null,
+    canceledAt: sub.canceled_at ? new Date(sub.canceled_at * 1000) : null,
+  });
+
+  if (plan) {
+    await sql`
+      UPDATE workspaces SET plan = ${plan.id} WHERE id = ${workspaceId}
+    `;
+    await creditsDb.updateWorkspacePlanCredits(
+      workspaceId,
+      plan.id as "free" | "pro" | "business" | "enterprise"
+    );
+  }
 }
 
 // ─── Public: Plans ─────────────────────────────────────────
@@ -284,7 +339,9 @@ billingRoutes.post("/topup", async (c) => {
 });
 
 // ─── GET /billing/invoices ─────────────────────────────────
-// Reads from billing_invoices table if present; returns [] otherwise (bypass mode).
+// Stripe mode: reads the customer's invoices live from Stripe so the
+// in-app billing page shows real invoice history. Bypass mode: reads
+// from billing_invoices table if present; returns [] otherwise.
 billingRoutes.get("/invoices", async (c) => {
   const workspaceId = c.req.query("workspaceId");
   if (!workspaceId) {
@@ -297,6 +354,21 @@ billingRoutes.get("/invoices", async (c) => {
   if (!(await isWorkspaceMember(workspaceId, userId))) {
     return c.json({ error: "Not a member of this workspace" }, 403);
   }
+
+  if (process.env.STRIPE_SECRET_KEY) {
+    const subscription = await billing.getSubscription(workspaceId);
+    if (!subscription?.stripe_customer_id) {
+      return c.json({ data: [] });
+    }
+    try {
+      const invoices = await listCustomerInvoices(subscription.stripe_customer_id);
+      return c.json({ data: invoices });
+    } catch (err: any) {
+      console.error("[Billing] /invoices Stripe error:", err?.message ?? err);
+      return c.json({ data: [] });
+    }
+  }
+
   try {
     const rows = await sql<any[]>`
       SELECT id, workspace_id, stripe_invoice_id, amount_cents, currency,
@@ -306,7 +378,23 @@ billingRoutes.get("/invoices", async (c) => {
       ORDER BY created_at DESC
       LIMIT 100
     `;
-    return c.json({ data: rows });
+    // Normalize to the same camelCase shape the Stripe path returns
+    // (CustomerInvoice) so the billing page renders both modes alike.
+    return c.json({
+      data: rows.map((row) => ({
+        id: row.stripe_invoice_id ?? row.id,
+        number: null,
+        description: null,
+        amountCents: row.amount_cents ?? 0,
+        currency: row.currency ?? "usd",
+        status: row.status ?? "unknown",
+        createdAt: row.created_at
+          ? new Date(row.created_at).toISOString()
+          : new Date(0).toISOString(),
+        hostedInvoiceUrl: row.hosted_invoice_url ?? null,
+        invoicePdf: row.invoice_pdf ?? null,
+      })),
+    });
   } catch (err: any) {
     // Table may not exist (no Stripe integration yet) — return empty list, not 404.
     if (err?.code === "42P01") {
@@ -314,6 +402,39 @@ billingRoutes.get("/invoices", async (c) => {
     }
     console.error("[Billing] /invoices error:", err?.message ?? err);
     return c.json({ data: [] });
+  }
+});
+
+// ─── GET /billing/payment-method ───────────────────────────
+// The card on file for the workspace's Stripe customer (brand, last4,
+// expiry only — never full card data). Returns data: null when there is
+// no customer or no card yet, so the billing page can show an empty
+// state instead of an error.
+billingRoutes.get("/payment-method", async (c) => {
+  const workspaceId = c.req.query("workspaceId");
+  if (!workspaceId) {
+    return c.json({ error: "workspaceId query param required" }, 400);
+  }
+  const userId = c.get("userId");
+  // BUG-BILLING-002 audit: even partial card details are workspace-private.
+  if (!(await isWorkspaceMember(workspaceId, userId))) {
+    return c.json({ error: "Not a member of this workspace" }, 403);
+  }
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return c.json({ data: null, mode: "bypass" });
+  }
+  const subscription = await billing.getSubscription(workspaceId);
+  if (!subscription?.stripe_customer_id) {
+    return c.json({ data: null, mode: "stripe" });
+  }
+  try {
+    const paymentMethod = await getCustomerDefaultPaymentMethod(
+      subscription.stripe_customer_id
+    );
+    return c.json({ data: paymentMethod, mode: "stripe" });
+  } catch (err: any) {
+    console.error("[Billing] /payment-method error:", err?.message ?? err);
+    return c.json({ data: null, mode: "stripe" });
   }
 });
 
@@ -621,6 +742,12 @@ billingRoutes.post("/top-up", async (c) => {
 });
 
 // ─── GET /billing/subscription ─────────────────────────────
+// Full subscription detail for the custom in-app billing page: plan,
+// status, current period, cancel state, and the price/interval the
+// workspace is actually on. Base state comes from the local
+// subscriptions row (kept in sync by the webhook); when Stripe is
+// enabled the live subscription is read back from Stripe so the page
+// never shows stale status after an out-of-band change.
 billingRoutes.get("/subscription", authMiddleware, async (c) => {
   const workspaceId = c.req.query("workspaceId");
   if (!workspaceId) return c.json({ error: "workspaceId required" }, 400);
@@ -632,7 +759,294 @@ billingRoutes.get("/subscription", authMiddleware, async (c) => {
   const [ws] = await sql<{ id: string; plan: string }[]>`SELECT id, plan FROM workspaces WHERE id = ${workspaceId}`;
   if (!ws) return c.json({ error: "Workspace not found" }, 404);
   const sub = await billing.getSubscription(workspaceId);
-  return c.json({ data: { plan: ws.plan, status: sub?.stripe_subscription_id ? "active" : "none", stripeSubscriptionId: sub?.stripe_subscription_id ?? null, currentPeriodEnd: null, cancelAtPeriodEnd: false, mode: process.env.STRIPE_SECRET_KEY ? "stripe" : "bypass" } });
+  const mode = process.env.STRIPE_SECRET_KEY ? "stripe" : "bypass";
+
+  const detail: {
+    plan: string;
+    planId: string;
+    status: string;
+    stripeCustomerId: string | null;
+    stripeSubscriptionId: string | null;
+    currentPeriodStart: string | null;
+    currentPeriodEnd: string | null;
+    cancelAt: string | null;
+    canceledAt: string | null;
+    cancelAtPeriodEnd: boolean;
+    interval: string | null;
+    priceId: string | null;
+    amountCents: number | null;
+    currency: string | null;
+    mode: string;
+  } = {
+    plan: ws.plan,
+    planId: sub?.plan ?? ws.plan,
+    status: sub?.stripe_subscription_id ? (sub?.status ?? "active") : "none",
+    stripeCustomerId: sub?.stripe_customer_id ?? null,
+    stripeSubscriptionId: sub?.stripe_subscription_id ?? null,
+    currentPeriodStart: sub?.current_period_start
+      ? new Date(sub.current_period_start).toISOString()
+      : null,
+    currentPeriodEnd: sub?.current_period_end
+      ? new Date(sub.current_period_end).toISOString()
+      : null,
+    cancelAt: sub?.cancel_at ? new Date(sub.cancel_at).toISOString() : null,
+    canceledAt: sub?.canceled_at
+      ? new Date(sub.canceled_at).toISOString()
+      : null,
+    cancelAtPeriodEnd: !!sub?.cancel_at,
+    interval: null,
+    priceId: null,
+    amountCents: null,
+    currency: null,
+    mode,
+  };
+
+  if (mode === "stripe" && sub?.stripe_subscription_id) {
+    try {
+      const live = await retrieveSubscription(sub.stripe_subscription_id);
+      const item = live.items.data[0];
+      detail.status = live.status;
+      detail.cancelAtPeriodEnd = live.cancel_at_period_end;
+      detail.cancelAt = live.cancel_at
+        ? new Date(live.cancel_at * 1000).toISOString()
+        : detail.cancelAt;
+      if (item) {
+        detail.currentPeriodStart = new Date(
+          item.current_period_start * 1000
+        ).toISOString();
+        detail.currentPeriodEnd = new Date(
+          item.current_period_end * 1000
+        ).toISOString();
+        detail.priceId = item.price.id;
+        detail.amountCents = item.price.unit_amount ?? null;
+        detail.currency = item.price.currency ?? null;
+        detail.interval =
+          item.price.recurring?.interval === "year" ? "yearly" : "monthly";
+        const matched = PLANS.find(
+          (p) =>
+            p.stripePriceIdMonthly === item.price.id ||
+            p.stripePriceIdYearly === item.price.id
+        );
+        if (matched) detail.planId = matched.id;
+      }
+    } catch (err: any) {
+      // Fall back to the locally synced row — better than failing the page.
+      console.error(
+        "[Billing] /subscription Stripe enrich error:",
+        err?.message ?? err
+      );
+    }
+  }
+
+  return c.json({ data: detail });
+});
+
+// ─── POST /billing/change-plan ─────────────────────────────
+// Switch an existing Stripe subscription to another plan/interval in
+// place (no new checkout): the subscription item's price is swapped to
+// the target plan's already-configured price ID and Stripe prorates
+// the difference. Workspaces without a Stripe subscription keep using
+// /billing/subscribe (checkout) for their first paid plan.
+const changePlanSchema = z.object({
+  workspaceId: z.string().uuid(),
+  planId: z.enum(["pro", "business"]),
+  interval: z.enum(["monthly", "yearly"]).default("monthly"),
+});
+
+billingRoutes.post("/change-plan", async (c) => {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return c.json(
+      {
+        error: "stripe_disabled",
+        message: "Plan changes are unavailable in bypass mode",
+      },
+      503,
+    );
+  }
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = changePlanSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request", details: parsed.error.flatten().fieldErrors }, 400);
+  }
+  const { workspaceId, planId, interval } = parsed.data;
+  const userId = c.get("userId");
+  // BUG-BILLING-002 audit: changing the plan changes what the workspace
+  // is charged — strictly members only.
+  if (!(await isWorkspaceMember(workspaceId, userId))) {
+    return c.json({ error: "Not a member of this workspace" }, 403);
+  }
+  const plan = getPlanById(planId);
+  if (!plan) {
+    return c.json({ error: "Plan not found" }, 404);
+  }
+  const priceId =
+    interval === "yearly" ? plan.stripePriceIdYearly : plan.stripePriceIdMonthly;
+  if (!priceId) {
+    return c.json({ error: "Price not configured for this plan" }, 400);
+  }
+
+  const row = await billing.getSubscription(workspaceId);
+  if (!row?.stripe_subscription_id) {
+    return c.json(
+      { error: "No active subscription to change — pick a plan to check out first" },
+      409,
+    );
+  }
+
+  let live: Stripe.Subscription;
+  try {
+    live = await retrieveSubscription(row.stripe_subscription_id);
+  } catch (err: any) {
+    console.error("[Billing] /change-plan retrieve error:", err?.message ?? err);
+    return c.json({ error: "Could not load your current subscription" }, 502);
+  }
+  if (live.status === "canceled") {
+    return c.json({ error: "This subscription is no longer active" }, 409);
+  }
+  const item = live.items.data[0];
+  if (!item) {
+    return c.json({ error: "Subscription has no billable item" }, 409);
+  }
+  if (item.price.id === priceId) {
+    return c.json({
+      data: { changed: false, reason: "already_on_plan", plan: planId, interval },
+    });
+  }
+
+  let updated: Stripe.Subscription;
+  try {
+    updated = await changeSubscriptionPrice({
+      subscriptionId: live.id,
+      itemId: item.id,
+      priceId,
+    });
+  } catch (err: any) {
+    console.error("[Billing] /change-plan update error:", err?.message ?? err);
+    return c.json({ error: "Stripe could not change your plan" }, 502);
+  }
+
+  await syncSubscriptionFromStripe(updated, workspaceId);
+  const updatedItem = updated.items.data[0];
+  return c.json({
+    data: {
+      changed: true,
+      plan: planId,
+      interval,
+      status: updated.status,
+      currentPeriodEnd: updatedItem
+        ? new Date(updatedItem.current_period_end * 1000).toISOString()
+        : null,
+      cancelAtPeriodEnd: updated.cancel_at_period_end,
+    },
+  });
+});
+
+// ─── POST /billing/cancel-subscription ─────────────────────
+// Cancel at the end of the current paid period (access continues
+// until then). Distinct from POST /billing/cancel, which cancels
+// immediately and is kept for backwards compatibility.
+const workspaceBodySchema = z.object({
+  workspaceId: z.string().uuid(),
+});
+
+billingRoutes.post("/cancel-subscription", async (c) => {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return c.json(
+      {
+        error: "stripe_disabled",
+        message: "Subscription changes are unavailable in bypass mode",
+      },
+      503,
+    );
+  }
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = workspaceBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request", details: parsed.error.flatten().fieldErrors }, 400);
+  }
+  const { workspaceId } = parsed.data;
+  const userId = c.get("userId");
+  if (!(await isWorkspaceMember(workspaceId, userId))) {
+    return c.json({ error: "Not a member of this workspace" }, 403);
+  }
+  const row = await billing.getSubscription(workspaceId);
+  if (!row?.stripe_subscription_id) {
+    return c.json({ error: "No active subscription" }, 404);
+  }
+
+  let updated: Stripe.Subscription;
+  try {
+    updated = await setSubscriptionCancelAtPeriodEnd(
+      row.stripe_subscription_id,
+      true,
+    );
+  } catch (err: any) {
+    console.error("[Billing] /cancel-subscription error:", err?.message ?? err);
+    return c.json({ error: "Stripe could not cancel your subscription" }, 502);
+  }
+
+  await syncSubscriptionFromStripe(updated, workspaceId);
+  const updatedItem = updated.items.data[0];
+  return c.json({
+    data: {
+      cancelAtPeriodEnd: updated.cancel_at_period_end,
+      cancelAt: updated.cancel_at
+        ? new Date(updated.cancel_at * 1000).toISOString()
+        : null,
+      currentPeriodEnd: updatedItem
+        ? new Date(updatedItem.current_period_end * 1000).toISOString()
+        : null,
+    },
+  });
+});
+
+// ─── POST /billing/resume-subscription ─────────────────────
+// Undo a cancel-at-period-end before the period runs out.
+billingRoutes.post("/resume-subscription", async (c) => {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return c.json(
+      {
+        error: "stripe_disabled",
+        message: "Subscription changes are unavailable in bypass mode",
+      },
+      503,
+    );
+  }
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = workspaceBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request", details: parsed.error.flatten().fieldErrors }, 400);
+  }
+  const { workspaceId } = parsed.data;
+  const userId = c.get("userId");
+  if (!(await isWorkspaceMember(workspaceId, userId))) {
+    return c.json({ error: "Not a member of this workspace" }, 403);
+  }
+  const row = await billing.getSubscription(workspaceId);
+  if (!row?.stripe_subscription_id) {
+    return c.json({ error: "No active subscription" }, 404);
+  }
+
+  let updated: Stripe.Subscription;
+  try {
+    updated = await setSubscriptionCancelAtPeriodEnd(
+      row.stripe_subscription_id,
+      false,
+    );
+  } catch (err: any) {
+    console.error("[Billing] /resume-subscription error:", err?.message ?? err);
+    return c.json({ error: "Stripe could not resume your subscription" }, 502);
+  }
+
+  await syncSubscriptionFromStripe(updated, workspaceId);
+  return c.json({
+    data: {
+      cancelAtPeriodEnd: updated.cancel_at_period_end,
+      cancelAt: updated.cancel_at
+        ? new Date(updated.cancel_at * 1000).toISOString()
+        : null,
+    },
+  });
 });
 
 // ─── GET /billing/limits ───────────────────────────────────
