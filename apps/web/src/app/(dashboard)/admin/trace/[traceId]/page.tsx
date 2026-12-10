@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import { ArrowLeft, Activity, Loader2, ShieldCheck, MessageSquare } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { usePlatformAdmin } from "@/hooks/use-platform-admin";
@@ -126,12 +127,13 @@ export default function TraceDetailPage({
   if (error || !bundle) {
     return (
       <div className="mx-auto max-w-4xl px-8 py-8">
-        <Link
-          href="/admin/trace"
+        <button
+          type="button"
+          onClick={() => backOrPush(router, "/admin/trace")}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to search
-        </Link>
+          <ArrowLeft className="h-3.5 w-3.5" /> Back
+        </button>
         <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
           {error ?? "Trace not found"}
         </div>
@@ -147,12 +149,13 @@ export default function TraceDetailPage({
     <div className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-7xl px-8 py-8">
         <div className="mb-2 flex items-center gap-3">
-          <Link
-            href="/admin/trace"
+          <button
+            type="button"
+            onClick={() => backOrPush(router, "/admin/trace")}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Trace search
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back
+          </button>
         </div>
         <h1 className="mb-1 flex items-center gap-2 text-xl font-bold text-foreground">
           <Activity className="h-5 w-5 text-brand-400" />
