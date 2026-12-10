@@ -122,7 +122,7 @@ export function PricingCards({
                 className={cn(
                   "w-full rounded-lg px-4 py-2.5 text-sm font-medium transition-all",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
-                  "disabled:pointer-events-none disabled:opacity-50",
+                  "disabled:pointer-events-none disabled:opacity-75",
                   isPopular
                     ? "bg-brand-600 text-white hover:bg-brand-500 shadow-sm"
                     : "border border-border bg-secondary text-foreground hover:bg-accent"
