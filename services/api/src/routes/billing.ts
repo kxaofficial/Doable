@@ -534,14 +534,41 @@ billingRoutes.post("/portal", async (c) => {
     return c.json({ error: "Not a member of this workspace" }, 403);
   }
 
+  // Get or create Stripe customer — same pattern as /subscribe and /top-up.
+  // Workspaces whose plan was granted in admin (never bought via Stripe)
+  // have no subscriptions row yet, so there is no stripe_customer_id on
+  // file; create the customer instead of failing with a 404.
   const subscription = await billing.getSubscription(workspaceId);
-  if (!subscription?.stripe_customer_id) {
-    return c.json({ error: "No billing account found" }, 404);
+  let customerId = subscription?.stripe_customer_id;
+
+  if (!customerId) {
+    const userEmail = c.get("userEmail");
+    const customer = await createCustomer({
+      email: userEmail,
+      workspaceId,
+    });
+    customerId = customer.id;
+
+    // Persist the new customer ID so repeat clicks reuse it. /subscribe and
+    // /top-up don't persist at creation time (their customer ID reaches the
+    // row via the customer.subscription.created webhook), but the portal has
+    // no webhook — save it here via the existing upsert helper, preserving
+    // any existing row's plan/status/subscription.
+    const [ws] = await sql<{ id: string; plan: string }[]>`
+      SELECT id, plan FROM workspaces WHERE id = ${workspaceId}
+    `;
+    await billing.upsertSubscription({
+      workspaceId,
+      stripeCustomerId: customerId,
+      stripeSubscriptionId: subscription?.stripe_subscription_id ?? null,
+      plan: subscription?.plan ?? ws?.plan ?? "free",
+      status: subscription?.status ?? "active",
+    });
   }
 
   const origin = c.req.header("origin") ?? "http://localhost:3000";
   const session = await createPortalSession({
-    customerId: subscription.stripe_customer_id,
+    customerId,
     returnUrl: `${origin}/billing`,
   });
 
