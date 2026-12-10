@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CreditCard, Zap, ExternalLink, Loader2, CheckCircle2, XCircle, AlertTriangle, X } from "lucide-react";
 import { PricingCards } from "@/modules/billing/components/pricing-cards";
@@ -130,11 +131,11 @@ function BillingPage() {
       {/* Back button + Header */}
       <div>
         <button
-          onClick={() => router.push("/dashboard")}
+          onClick={() => backOrPush(router, "/dashboard")}
           className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to dashboard
+          Back
         </button>
         <h1 className="text-2xl font-bold text-foreground">Billing</h1>
         <p className="mt-1 text-sm text-muted-foreground">
