@@ -139,7 +139,7 @@ export default function ProjectsAdminPage() {
           <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Filter by name, slug, owner email, framework, workspace…"
+            placeholder="Filter projects…"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => {
@@ -177,13 +177,13 @@ export default function ProjectsAdminPage() {
       </div>
 
       {error && (
-        <div className="mb-3 p-3 rounded-md border border-red-500/30 bg-red-500/10 text-sm text-red-300">
+        <div className="mb-3 p-3 rounded-md border border-red-500/30 bg-red-500/10 text-sm text-red-700 dark:text-red-300">
           {error}
         </div>
       )}
 
-      <div className="rounded-lg border border-border overflow-x-auto">
-        <table className="w-full text-xs">
+      <div className="rounded-lg border border-border overflow-hidden">
+        <table className="w-full text-xs max-sm:[&_thead]:hidden max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:border-border max-sm:[&_tbody_tr]:py-2 max-sm:[&_td]:block max-sm:[&_td]:py-1">
           <thead className="bg-muted/40 border-b border-border">
             <tr className="text-left text-muted-foreground">
               <th className="px-3 py-2 font-medium">Project</th>
@@ -212,7 +212,7 @@ export default function ProjectsAdminPage() {
                   <Link href={`/editor/${p.projectId}`} className="text-foreground hover:text-brand-400 font-medium">
                     {p.projectName}
                   </Link>
-                  <div className="text-[10px] text-muted-foreground font-mono">{p.projectSlug}</div>
+                  <div className="text-[10px] text-muted-foreground font-mono break-all">{p.projectSlug}</div>
                 </td>
                 <td className="px-3 py-2">
                   <div>{p.ownerEmail ?? "—"}</div>
