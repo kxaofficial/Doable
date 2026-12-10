@@ -102,7 +102,7 @@ export function PlatformUsageTab() {
       </p>
 
       {/* Sub-tab nav */}
-      <div className="flex gap-1 border-b border-border overflow-x-auto">
+      <div className="flex flex-wrap gap-1 border-b border-border">
         {SUB_TABS.map((t) => (
           <button
             key={t.id}
