@@ -83,7 +83,7 @@ export default function TemplatesPage() {
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-border pb-px">
+        <div className="mb-6 flex flex-wrap items-center gap-1 border-b border-border pb-px">
           {["all", ...categories].map((cat) => {
             const config = CATEGORY_CONFIG[cat] ?? {
               label: cat.charAt(0).toUpperCase() + cat.slice(1),
