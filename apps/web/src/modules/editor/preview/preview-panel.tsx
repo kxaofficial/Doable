@@ -229,7 +229,7 @@ export function PreviewPanel() {
               : isTabletDevice
                 ? "rounded-2xl border-[3px] border-border shadow-xl shadow-md"
                 : "rounded-md border border-border shadow-sm"
-          } bg-white`}
+          } bg-background`}
           style={{
             width: DEVICE_WIDTHS[deviceMode],
             maxWidth: "100%",
@@ -290,7 +290,7 @@ export function PreviewPanel() {
             src={previewUrl}
             onLoad={onLoadWithHmrReset}
             onError={handleError}
-            className="h-full w-full border-0"
+            className="h-full w-full border-0 bg-background"
             // Pin color-scheme so the embedded preview's `prefers-color-scheme: dark`
             // doesn't inherit from the editor's dark theme — that triggers AI scaffolds'
             // media-based dark CSS and renders text invisibly. Theme propagation goes via
