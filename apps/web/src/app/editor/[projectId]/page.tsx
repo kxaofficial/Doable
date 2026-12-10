@@ -2013,6 +2013,27 @@ function EditorPageInner() {
   const [collapsedTaskCards, setCollapsedTaskCards] = useState<Set<string>>(new Set());
   const [splitPos, setSplitPos] = useState(35); // percentage
   const [isDragging, setIsDragging] = useState(false);
+  // Restore the saved split position once on mount, then persist changes.
+  const splitLoadedRef = useRef(false);
+  useEffect(() => {
+    try {
+      const stored = Number(localStorage.getItem("doable_editor_split"));
+      if (Number.isFinite(stored) && stored >= 15 && stored <= 85) {
+        setSplitPos(stored);
+      }
+    } catch {
+      /* storage unavailable */
+    }
+    splitLoadedRef.current = true;
+  }, []);
+  useEffect(() => {
+    if (!splitLoadedRef.current) return;
+    try {
+      localStorage.setItem("doable_editor_split", String(Math.round(splitPos)));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [splitPos]);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
     new Set<string>()
@@ -3737,28 +3758,51 @@ function EditorPageInner() {
      
   }, [resolvedProjectId]);
 
-  // Handle panel resize
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
+  // Handle panel resize — pointer events, so the divider drags with mouse,
+  // touch and pen alike. The handle captures the pointer on press, so the
+  // preview iframe can't swallow the gesture mid-drag.
+  const handleResizePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setIsDragging(true);
+    },
+    []
+  );
 
+  const handleResizePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDragging || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const x = e.clientX - rect.left;
+      // Keep both sides usable at any position: the chat never goes below
+      // 240px (or 45% of the container on very narrow screens) and always
+      // leaves at least 160px for the preview side.
+      const minChat = rect.width < 480 ? rect.width * 0.45 : 240;
+      const maxChat = Math.max(minChat, rect.width - 160);
+      const clamped = Math.max(minChat, Math.min(maxChat, x));
+      setSplitPos((clamped / rect.width) * 100);
+    },
+    [isDragging]
+  );
+
+  const handleResizePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      setIsDragging(false);
+    },
+    []
+  );
+
+  // While dragging, keep the resize cursor and prevent text selection.
   useEffect(() => {
     if (!isDragging) return;
-    const handleMove = (e: MouseEvent) => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const pct = ((e.clientX - rect.left) / rect.width) * 100;
-      setSplitPos(Math.max(25, Math.min(75, pct)));
-    };
-    const handleUp = () => setIsDragging(false);
-    document.addEventListener("mousemove", handleMove);
-    document.addEventListener("mouseup", handleUp);
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
     return () => {
-      document.removeEventListener("mousemove", handleMove);
-      document.removeEventListener("mouseup", handleUp);
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
     };
@@ -5567,10 +5611,13 @@ function EditorPageInner() {
         {/* ─── Chat Panel ───────────────────────────────────── */}
         {showChat && (
           <div
-            className="flex flex-col border-r border-border bg-card"
+            className="flex min-w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card"
             style={{
               width: (showPreview || isPanelView) ? `${splitPos}%` : "100%",
-              minWidth: "260px",
+              minWidth: (showPreview || isPanelView) ? "240px" : undefined,
+              maxWidth: (showPreview || isPanelView)
+                ? "calc(100% - 160px)"
+                : undefined,
             }}
           >
             {/* ─── Design Mode: Show DesignPanel ─────────────── */}
@@ -5599,7 +5646,7 @@ function EditorPageInner() {
             ) : (
             <>
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-4 pt-4 space-y-4 scrollbar-thin flex flex-col">
+            <div className="flex-1 min-w-0 overflow-y-auto px-4 pt-4 space-y-4 scrollbar-thin flex flex-col">
               <div className="flex-1" />
               {messages.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-full text-center px-6">
@@ -6398,7 +6445,7 @@ function EditorPageInner() {
             <CollabChatTyping keystrokeSignal={keystrokeSignal} />
 
             {/* Input area */}
-            <div className="border-t border-border">
+            <div className="min-w-0 border-t border-border">
               {/* Credits bar */}
               {showCreditsBar && (
                 <div className="flex items-center justify-between px-4 py-2 bg-muted border-b border-border">
@@ -6841,11 +6888,17 @@ function EditorPageInner() {
         {/* ─── Resize Handle ────────────────────────────────── */}
         {showChat && (showPreview || isPanelView) && (
           <div
-            className="group relative z-20 w-1 flex-shrink-0 cursor-col-resize"
-            onMouseDown={handleMouseDown}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize chat panel"
+            className="group relative z-20 w-2.5 flex-shrink-0 cursor-col-resize touch-none select-none"
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerUp}
+            onPointerCancel={handleResizePointerUp}
           >
             <div
-              className={`absolute inset-y-0 -left-px w-[3px] transition-colors ${
+              className={`absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 transition-colors ${
                 isDragging
                   ? "bg-brand-500"
                   : "bg-transparent group-hover:bg-brand-500/40"
@@ -6856,7 +6909,7 @@ function EditorPageInner() {
 
         {/* ─── Preview Panel ────────────────────────────────── */}
         {showPreview && !showCode && (
-          <div className="flex flex-1 flex-col overflow-hidden bg-card">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card">
             {/* Preview iframe or loading state */}
             <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-background p-2">
               {!previewUrl ? (
@@ -7038,7 +7091,7 @@ function EditorPageInner() {
 
         {/* ─── Full Panel Views (Cloud, Analytics, Files, Security, Speed) ── */}
         {isPanelView && (
-          <div className="flex flex-1 flex-col overflow-hidden bg-card">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card">
             {activeTab === "history" && (
               <HistoryPanel projectId={resolvedProjectId} onClose={handlePanelClose} />
             )}
