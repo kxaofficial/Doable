@@ -306,11 +306,11 @@ export function EmailPanel() {
             </div>
             <div className="flex items-center gap-2">
               {config.verified ? (
-                <span className="flex items-center gap-1 text-xs text-emerald-400">
+                <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Verified
                 </span>
               ) : (
-                <span className="flex items-center gap-1 text-xs text-amber-400">
+                <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5" /> Not verified
                 </span>
               )}
@@ -323,14 +323,14 @@ export function EmailPanel() {
               {Object.entries(config.credentials).map(([key, val]) => (
                 <div key={key}>
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{key}</span>
-                  <p className="text-xs text-muted-foreground font-mono truncate">{val}</p>
+                  <p className="text-xs text-muted-foreground font-mono break-all">{val}</p>
                 </div>
               ))}
             </div>
           )}
 
           {config.last_error && (
-            <div className="flex items-center gap-2 text-xs text-red-400">
+            <div className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400">
               <XCircle className="h-3.5 w-3.5 shrink-0" /> {config.last_error}
             </div>
           )}
@@ -347,7 +347,7 @@ export function EmailPanel() {
             <Button onClick={startEditing} variant="outline" className="text-xs border-border text-foreground hover:bg-secondary">
               Change Provider
             </Button>
-            <Button onClick={handleDelete} disabled={deleting} variant="outline" className="text-xs border-red-800/50 text-red-400 hover:bg-red-900/20 hover:border-red-700/50">
+            <Button onClick={handleDelete} disabled={deleting} variant="outline" className="text-xs border-red-800/50 text-red-600 dark:text-red-400 hover:bg-red-900/20 hover:border-red-700/50">
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Remove"}
             </Button>
           </div>
@@ -363,7 +363,7 @@ export function EmailPanel() {
           </div>
 
           {/* Provider Selection */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {(["smtp", "resend", "google"] as const).map((p) => (
               <button
                 key={p}
@@ -520,10 +520,10 @@ export function EmailPanel() {
 // ─── Status Helpers ──────────────────────────────────────────
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  processing: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  sent: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  failed: "bg-red-500/10 text-red-400 border-red-500/20",
+  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+  processing: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
+  sent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+  failed: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20",
   dead: "bg-muted text-muted-foreground border-border",
 };
 
@@ -662,12 +662,12 @@ function EmailQueueManager({ stats, onStatsChange }: { stats: QueueStats; onStat
             )}
           </div>
         </div>
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
           {([
-            { label: "Pending", value: stats.pending, color: "text-amber-400", key: "pending" },
-            { label: "Processing", value: stats.processing, color: "text-blue-400", key: "processing" },
-            { label: "Sent", value: stats.sent, color: "text-emerald-400", key: "sent" },
-            { label: "Failed", value: stats.failed, color: "text-red-400", key: "failed" },
+            { label: "Pending", value: stats.pending, color: "text-amber-600 dark:text-amber-400", key: "pending" },
+            { label: "Processing", value: stats.processing, color: "text-blue-600 dark:text-blue-400", key: "processing" },
+            { label: "Sent", value: stats.sent, color: "text-emerald-600 dark:text-emerald-400", key: "sent" },
+            { label: "Failed", value: stats.failed, color: "text-red-600 dark:text-red-400", key: "failed" },
             { label: "Dead Letter", value: stats.dead, color: "text-muted-foreground", key: "dead" },
           ] as const).map((s) => (
             <button
@@ -710,7 +710,7 @@ function EmailQueueManager({ stats, onStatsChange }: { stats: QueueStats; onStat
                       Retry
                     </Button>
                   )}
-                  <Button onClick={() => handleDelete(selectedItem.id)} disabled={actionLoading === selectedItem.id} variant="outline" className="h-7 text-xs gap-1 border-red-800/50 text-red-400 hover:bg-red-900/20">
+                  <Button onClick={() => handleDelete(selectedItem.id)} disabled={actionLoading === selectedItem.id} variant="outline" className="h-7 text-xs gap-1 border-red-800/50 text-red-600 dark:text-red-400 hover:bg-red-900/20">
                     <Trash2 className="h-3 w-3" /> Delete
                   </Button>
                 </div>
@@ -797,7 +797,7 @@ function EmailQueueManager({ stats, onStatsChange }: { stats: QueueStats; onStat
                       onClick={() => handlePurge(filterStatus)}
                       disabled={actionLoading === `purge-${filterStatus}`}
                       variant="outline"
-                      className="h-6 text-[10px] gap-1 border-red-800/50 text-red-400 px-2 hover:bg-red-900/20"
+                      className="h-6 text-[10px] gap-1 border-red-800/50 text-red-600 dark:text-red-400 px-2 hover:bg-red-900/20"
                     >
                       {actionLoading === `purge-${filterStatus}` ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Trash2 className="h-2.5 w-2.5" />}
                       Purge all
@@ -831,7 +831,7 @@ function EmailQueueManager({ stats, onStatsChange }: { stats: QueueStats; onStat
                           {item.attempts > 0 && <span>{item.attempts}/{item.max_attempts} attempts</span>}
                         </div>
                         {item.last_error && (
-                          <p className="text-[10px] text-red-400/80 mt-0.5 truncate">{item.last_error}</p>
+                          <p className="text-[10px] text-red-600 dark:text-red-400/80 mt-0.5 truncate">{item.last_error}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
@@ -846,7 +846,7 @@ function EmailQueueManager({ stats, onStatsChange }: { stats: QueueStats; onStat
                           <button
                             onClick={() => handleRetry(item.id)}
                             disabled={actionLoading === item.id}
-                            className="rounded p-1 text-muted-foreground hover:text-amber-400 hover:bg-secondary/80"
+                            className="rounded p-1 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-400 hover:bg-secondary/80"
                             title="Retry"
                           >
                             {actionLoading === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
@@ -855,7 +855,7 @@ function EmailQueueManager({ stats, onStatsChange }: { stats: QueueStats; onStat
                         <button
                           onClick={() => handleDelete(item.id)}
                           disabled={actionLoading === item.id}
-                          className="rounded p-1 text-muted-foreground hover:text-red-400 hover:bg-secondary/80"
+                          className="rounded p-1 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-secondary/80"
                           title="Delete"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
