@@ -48,7 +48,7 @@ export function TransportBadge({ type }: { type: McpConnector["transport_type"] 
   const label = TRANSPORT_LABELS[type];
   const Icon = type === "stdio" ? Terminal : type === "http_sse" ? Radio : Globe;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
       <Icon className="h-2.5 w-2.5" />
       {label.label}
     </span>
@@ -141,8 +141,8 @@ export function ConnectorCard({
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold truncate">{connector.name}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="min-w-0 break-words leading-snug text-sm font-semibold">{connector.name}</h3>
             <StatusDot status={connector.status} />
             <TransportBadge type={connector.transport_type} />
             {toolCount > 0 && (
@@ -152,7 +152,7 @@ export function ConnectorCard({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-sm text-muted-foreground truncate">
+          <p className="mt-0.5 text-sm text-muted-foreground break-all">
             {connector.transport_type === "stdio"
               ? connector.server_command
               : connector.server_url}
@@ -183,19 +183,19 @@ export function ConnectorCard({
               {connector.server_url && (
                 <>
                   <span className="text-muted-foreground font-medium">URL</span>
-                  <span className="font-mono truncate">{connector.server_url}</span>
+                  <span className="font-mono break-all">{connector.server_url}</span>
                 </>
               )}
               {connector.server_command && (
                 <>
                   <span className="text-muted-foreground font-medium">Command</span>
-                  <span className="font-mono truncate">{connector.server_command}</span>
+                  <span className="font-mono break-all">{connector.server_command}</span>
                 </>
               )}
               {!isBuiltin && Array.isArray(connector.server_args) && connector.server_args.length > 0 && (
                 <>
                   <span className="text-muted-foreground font-medium">Args</span>
-                  <span className="font-mono truncate">{connector.server_args.join(", ")}</span>
+                  <span className="font-mono break-all">{connector.server_args.join(", ")}</span>
                 </>
               )}
               <span className="text-muted-foreground font-medium">Auth</span>
