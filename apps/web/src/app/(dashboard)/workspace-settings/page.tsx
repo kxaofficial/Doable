@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { DASHBOARD_EVENTS } from "@/components/dashboard/sidebar";
 import { Button } from "@/components/ui/button";
@@ -338,11 +339,11 @@ function WorkspaceSettingsPageInner() {
     <div className="mx-auto max-w-4xl px-6 py-8">
       {/* Header */}
       <button
-        onClick={() => router.push("/dashboard")}
+        onClick={() => backOrPush(router, "/dashboard")}
         className="mb-6 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to dashboard
+        Back
       </button>
 
       <h1 className="text-2xl font-bold text-foreground mb-1">Workspace Settings</h1>
