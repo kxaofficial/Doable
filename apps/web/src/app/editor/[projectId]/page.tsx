@@ -1766,6 +1766,16 @@ function EditorPageInner() {
   const [scaffoldError, setScaffoldError] = useState<string | null>(null);
   const [scaffoldProgressMsg, setScaffoldProgressMsg] = useState<string>("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // White-flash mask: a freshly mounted preview iframe paints white from
+  // INSIDE its own document — first the browser's default white canvas for
+  // the initial document, then the previewed app's index.html, which has no
+  // background of its own until its JS renders the app's (dark) boot screen.
+  // The iframe element's CSS background styles the element box only and
+  // cannot cover the nested document's paint, so the fix is a solid
+  // theme-background overlay ABOVE the iframe: shown from the moment the
+  // preview becomes visible, removed once the iframe's load event fires.
+  const [previewFrameLoaded, setPreviewFrameLoaded] = useState(false);
+  const [previewOverlayVisible, setPreviewOverlayVisible] = useState(true);
 
   // R12 long-prompt-stall fix: when SSE status events arrive from the chat
   // pipeline (services/api/src/routes/chat/send-helpers.ts emits phase=
@@ -4811,6 +4821,25 @@ function EditorPageInner() {
   const showCode = activeTab === "code";
   const showPreview = ((activeTab === "preview" || activeTab === "chat") && !isPanelView) || isDesignMode;
 
+  // White-flash mask control: whenever the preview pane (re)appears with a
+  // URL — Code→Preview switch remounts the panel and creates a fresh iframe,
+  // and a previewUrl change loads a fresh document — re-arm the overlay so it
+  // covers the iframe until that document's load event fires.
+  useEffect(() => {
+    if (showPreview && !showCode && previewUrl) {
+      setPreviewFrameLoaded(false);
+      setPreviewOverlayVisible(true);
+    }
+  }, [showPreview, showCode, previewUrl]);
+
+  // Once the iframe reports loaded, let the overlay fade out (opacity
+  // transition in the JSX) and then unmount it so it never intercepts input.
+  useEffect(() => {
+    if (!previewFrameLoaded) return;
+    const t = setTimeout(() => setPreviewOverlayVisible(false), 350);
+    return () => clearTimeout(t);
+  }, [previewFrameLoaded]);
+
   // ─── Scaffold loading overlay ─────────────────────────────
   const renderScaffoldOverlay = () => {
     if (scaffoldStatus === "ready") return null;
@@ -6865,6 +6894,7 @@ function EditorPageInner() {
                   <iframe
                     ref={iframeRef}
                     src={previewUrl}
+                    onLoad={() => setPreviewFrameLoaded(true)}
                     className="h-full w-full border-0 bg-background"
                     title="App Preview"
                     // allow-same-origin is required: without it the iframe gets
@@ -6876,6 +6906,36 @@ function EditorPageInner() {
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
                     allow="microphone; autoplay; clipboard-write"
                   />
+                  {/* White-flash mask — solid theme-background overlay ABOVE
+                      the iframe while its document loads. The white comes
+                      from inside the iframe's own document (default white
+                      canvas, then the previewed app's unstyled index.html),
+                      which no parent-side background can cover; this overlay
+                      hides that paint until the iframe's load event fires,
+                      then fades out and unmounts (pointer-events released
+                      the moment the fade starts). Visual language matches
+                      the building overlay below. */}
+                  {previewOverlayVisible && (
+                    <div
+                      aria-hidden={previewFrameLoaded}
+                      className={`absolute inset-0 z-10 flex flex-col items-center justify-center bg-background transition-opacity duration-300 ${
+                        previewFrameLoaded
+                          ? "pointer-events-none opacity-0"
+                          : "opacity-100"
+                      }`}
+                    >
+                      <div className="relative mb-5">
+                        <div className="h-10 w-10 rounded-full border-2 border-border border-t-brand-400 animate-spin" />
+                        <Sparkles className="absolute inset-0 m-auto h-4 w-4 text-brand-400" />
+                      </div>
+                      <h3 className="text-sm font-medium text-foreground mb-1">
+                        Loading preview...
+                      </h3>
+                      <p className="text-xs text-muted-foreground max-w-[260px] text-center">
+                        Starting the live preview so you can see changes instantly.
+                      </p>
+                    </div>
+                  )}
                   {/* BUG-R27-010 — auto-fix kill-switch banner. Surfaces when
                       the same error has retried 3× in 5min (hard) or the AI
                       streamed without a tool call (soft 2min cooldown). */}
