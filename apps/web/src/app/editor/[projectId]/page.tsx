@@ -6835,7 +6835,7 @@ function EditorPageInner() {
               ) : (
                 <div
                   ref={previewContainerRef}
-                  className={`relative h-full overflow-hidden bg-white transition-all duration-300 ${
+                  className={`relative h-full overflow-hidden bg-background transition-all duration-300 ${
                     deviceMode === "mobile"
                       ? "w-[375px] rounded-[24px] shadow-2xl shadow-md"
                       : deviceMode === "tablet"
@@ -6865,7 +6865,7 @@ function EditorPageInner() {
                   <iframe
                     ref={iframeRef}
                     src={previewUrl}
-                    className="h-full w-full border-0"
+                    className="h-full w-full border-0 bg-background"
                     title="App Preview"
                     // allow-same-origin is required: without it the iframe gets
                     // an opaque origin and accessing window.localStorage throws
