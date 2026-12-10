@@ -129,7 +129,16 @@ export function useUsage(workspaceId: string | undefined) {
       headers: getAuthHeaders(),
     })
       .then((r) => r.json())
-      .then((res) => setUsage(res.data ?? []))
+      .then((res) =>
+        setUsage(
+          (res.data ?? []).map((row: UsageEntry) => ({
+            ...row,
+            // The API's credit_usage_log rows name the value credits_consumed;
+            // without this mapping the Billing table's Credits column renders empty.
+            credits_used: row.credits_used ?? row.credits_consumed ?? 0,
+          })),
+        ),
+      )
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [workspaceId]);
