@@ -267,7 +267,7 @@ export function DoableAiTab({ projectId, workspaceId, addToast }: Props) {
             onChange={(e) => setPendingPrompt(e.target.value.slice(0, SYSTEM_PROMPT_MAX))}
             rows={6}
             placeholder="e.g. You always answer in haiku."
-            className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm"
+            className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-6"
             data-testid="system-prompt-override"
           />
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -503,7 +503,7 @@ export function DoableAiTab({ projectId, workspaceId, addToast }: Props) {
                 type="text"
                 value={embedConfirm}
                 onChange={(e) => setEmbedConfirm(e.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm"
+                className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-6"
                 placeholder="ERASE"
                 data-testid="embed-confirm-input"
               />
