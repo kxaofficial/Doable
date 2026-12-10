@@ -352,7 +352,7 @@ function WorkspaceSettingsPageInner() {
       </p>
 
       {/* ─── Tab Bar ──────────────────────────────────────── */}
-      <div className="mb-8 flex gap-1 border-b border-border overflow-x-auto">
+      <div className="mb-8 flex flex-wrap gap-1 border-b border-border">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -429,9 +429,7 @@ function WorkspaceSettingsPageInner() {
       )}
 
       {activeTab === "mcp" && (
-        <SettingsSection title="MCP Servers" description="Connect Model Context Protocol servers for custom tools and capabilities. Workspace-scoped connectors are available to all projects.">
-          <McpPanel workspaceId={workspace.id} />
-        </SettingsSection>
+        <McpPanel workspaceId={workspace.id} />
       )}
 
       {activeTab === "skills" && (
