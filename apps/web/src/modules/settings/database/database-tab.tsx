@@ -50,7 +50,7 @@ export function DatabaseTab({ projectId }: DatabaseTabProps) {
       <nav
         role="tablist"
         aria-label="Database panes"
-        className="flex gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1"
+        className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1"
       >
         {PANES.map((pane) => (
           <button
