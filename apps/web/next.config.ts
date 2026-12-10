@@ -60,11 +60,20 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
+        // API origin for server-side proxying, using the same env var and
+    // fallback the rest of the web app uses for API calls.
+    const apiOrigin = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+return [
       // Bare /favicon.ico requests (crawlers, browsers without <link rel="icon">)
       // are served by the dynamic icon.tsx route. Standalone build doesn't auto-alias
       // icon.tsx to /favicon.ico, so we wire it explicitly.
       { source: '/favicon.ico', destination: '/icon' },
+      // Published sites (path publish topology): the doable-path deploy
+      // adapter writes built sites to the API service's SITES_DIR and the
+      // API serves them under /sites/<dirKey>/. The public URL lives on
+      // THIS origin, so proxy /sites/* through to the API instead of
+      // letting the request fall into the app router (which 404s it).
+      { source: '/sites/:path*', destination: `${apiOrigin}/sites/:path*` },
     ];
   },
   async headers() {
