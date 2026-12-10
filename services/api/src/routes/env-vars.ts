@@ -17,6 +17,12 @@ async function requireMember(workspaceId: string, userId: string): Promise<strin
   if (!role) return "Not a member of this workspace";
   return null;
 }
+async function requireAdmin(workspaceId: string, userId: string): Promise<string | null> {
+  const role = await workspaces.getMemberRole(workspaceId, userId);
+  if (!role) return "Not a member of this workspace";
+  if (role !== "owner" && role !== "admin") return "Admin or owner role required";
+  return null;
+}
 
 // ─── Schemas ────────────────────────────────────────────────
 
@@ -238,13 +244,22 @@ envVarUtilRoutes.get("/:varId/value", async (c) => {
   const userId = c.get("userId");
 
   // Verify user is a member of the workspace that owns this env var
-  const [envVar] = await sql<{ workspace_id: string }[]>`
-    SELECT workspace_id FROM env_vars WHERE id = ${varId}
+  const [envVar] = await sql<{ workspace_id: string; is_secret: boolean }[]>`
+    SELECT workspace_id, is_secret FROM env_vars WHERE id = ${varId}
   `;
   if (!envVar) return c.json({ error: "Not found" }, 404);
 
   const err = await requireMember(envVar.workspace_id, userId);
   if (err) return c.json({ error: err }, 403);
+
+  // Secret values (the default for new vars) are restricted: only workspace
+  // owners/admins may reveal them. Plain members can only reveal values
+  // explicitly marked non-secret — previously ANY member could decrypt ANY
+  // var through this route, secret or not.
+  if (envVar.is_secret) {
+    const adminErr = await requireAdmin(envVar.workspace_id, userId);
+    if (adminErr) return c.json({ error: adminErr }, 403);
+  }
 
   const val = await vars.getDecryptedValue(varId);
   if (val === null) return c.json({ error: "Not found" }, 404);
