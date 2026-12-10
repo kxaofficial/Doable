@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,13 +15,44 @@ import {
   Lightbulb,
   Wand2,
   Send,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HomeFooter } from "./home-footer";
+import { useAttachments, ACCEPTED_EXTENSIONS } from "@/hooks/use-attachments";
+import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
+
+// Same doc-icon helper the dashboard prompt uses for attachment chips.
+function getDocIcon(name: string): string {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "pdf") return "📄";
+  if (ext === "doc" || ext === "docx") return "📝";
+  if (ext === "xls" || ext === "xlsx" || ext === "csv") return "📊";
+  if (ext === "ppt" || ext === "pptx") return "📑";
+  if (ext === "txt" || ext === "md") return "📃";
+  return "📎";
+}
 
 export default function HomePage() {
   const [prompt, setPrompt] = useState("");
   const router = useRouter();
+
+  // Landing prompt toolbar — wired with the SAME shared hooks the
+  // logged-in dashboard prompt uses (useAttachments + useSpeechRecognition),
+  // so attach / screenshot / voice behave identically before sign-up.
+  const landingAttachments = useAttachments();
+  const screenshotInputRef = useRef<HTMLInputElement | null>(null);
+  const speech = useSpeechRecognition((transcript: string) => {
+    setPrompt((prev) => (prev ? prev + " " + transcript : transcript));
+  });
+
+  function handleScreenshotChange(e: ChangeEvent<HTMLInputElement>) {
+    // Reuse the attachments pipeline (images are resized/thumbnailed by
+    // useAttachments). handleFileChange resets the main attach input; reset
+    // this one too so the same screenshot can be picked twice in a row.
+    void landingAttachments.handleFileChange(e);
+    e.target.value = "";
+  }
 
   // Redirect to dashboard if already authenticated
   // Redirect to dashboard if already authenticated
@@ -142,11 +173,43 @@ export default function HomePage() {
                   }
                 }}
               />
+              {/* Attachment preview thumbnails — same markup pattern as the
+                  dashboard prompt's ChatInput, in the landing palette. The
+                  remove button is always visible (not hover-only) so it
+                  works on touch screens. */}
+              {landingAttachments.attachments.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 px-2 pb-1 pt-2">
+                  {landingAttachments.attachments.map((att) => (
+                    <div key={att.id} className="relative">
+                      {att.type === "image" ? (
+                        <img
+                          src={att.preview || att.data}
+                          alt={att.name}
+                          className="h-16 w-16 rounded-lg border border-gray-700 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-16 w-auto min-w-[64px] max-w-[140px] items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/50 px-2">
+                          <span className="shrink-0 text-lg">{getDocIcon(att.name)}</span>
+                          <span className="truncate text-[10px] text-gray-400">{att.name}</span>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => landingAttachments.removeAttachment(att.id)}
+                        className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-gray-700 bg-gray-800 text-gray-400 transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white"
+                      >
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               {/* Bottom toolbar */}
               <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    onClick={landingAttachments.openFilePicker}
                     className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
                     title="Attach file"
                   >
@@ -156,18 +219,35 @@ export default function HomePage() {
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    onClick={() => screenshotInputRef.current?.click()}
                     className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
                     title="Screenshot"
                   >
                     <MonitorSmartphone className="h-5 w-5" />
                   </button>
-                  <button
-                    type="button"
-                    className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
-                    title="Voice input"
-                  >
-                    <Mic className="h-5 w-5" />
-                  </button>
+                  {speech.isSupported ? (
+                    <button
+                      type="button"
+                      onClick={speech.toggle}
+                      className={`rounded-lg p-2 transition-colors ${
+                        speech.isListening
+                          ? "bg-red-500/10 text-red-400 animate-pulse"
+                          : "text-gray-500 hover:bg-gray-800 hover:text-gray-300"
+                      }`}
+                      title={speech.isListening ? "Stop recording" : "Voice input"}
+                    >
+                      <Mic className="h-5 w-5" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="cursor-not-allowed rounded-lg p-2 text-gray-500 opacity-50"
+                      title="Voice input isn't supported in this browser. Try Chrome or Edge."
+                    >
+                      <Mic className="h-5 w-5" />
+                    </button>
+                  )}
                   <button
                     type="submit"
                     className="ml-1 rounded-full bg-gray-700 p-2 text-white transition-colors hover:bg-gray-600 disabled:opacity-40"
@@ -177,8 +257,32 @@ export default function HomePage() {
                   </button>
                 </div>
               </div>
+              {/* Hidden file inputs — same pattern as the dashboard page:
+                  one general picker (all accepted types), one image-only
+                  picker behind the Screenshot button. */}
+              <input
+                ref={landingAttachments.fileInputRef}
+                type="file"
+                accept={ACCEPTED_EXTENSIONS}
+                multiple
+                className="hidden"
+                onChange={landingAttachments.handleFileChange}
+              />
+              <input
+                ref={screenshotInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleScreenshotChange}
+              />
             </div>
           </form>
+          {/* Voice-input failures surface here instead of failing silently
+              (the dashboard equivalent is a toast). */}
+          {speech.error && (
+            <p className="mt-3 text-center text-xs text-red-400">{speech.error}</p>
+          )}
         </div>
       </section>
 
