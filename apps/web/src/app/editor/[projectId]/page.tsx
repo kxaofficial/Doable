@@ -4564,7 +4564,7 @@ function EditorPageInner() {
                 <File className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
               </>
             )}
-            <span className="truncate">{node.name}</span>
+            <span className="min-w-0 break-all leading-snug" title={node.path}>{node.name}</span>
           </button>
           {isFolder && isExpanded && node.children && (
             <div>{renderTree(node.children, depth + 1)}</div>
@@ -5475,6 +5475,29 @@ function EditorPageInner() {
           </div>
         </div>
 
+        {/* Compact preview device-width switch — always reachable, incl. phones */}
+        <div className="flex items-center rounded-full bg-muted border border-border p-0.5 lg:hidden">
+          {([
+            { mode: "desktop" as DeviceMode, Icon: Monitor, label: "Desktop" },
+            { mode: "tablet" as DeviceMode, Icon: Tablet, label: "Tablet (768px)" },
+            { mode: "mobile" as DeviceMode, Icon: Smartphone, label: "Mobile (375px)" },
+          ]).map(({ mode, Icon, label }) => (
+            <button
+              key={mode}
+              onClick={() => setDeviceMode(mode)}
+              className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+                deviceMode === mode
+                  ? "bg-secondary text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              title={label}
+              aria-label={`Preview width: ${label}`}
+            >
+              <Icon className="h-3 w-3" />
+            </button>
+          ))}
+        </div>
+
         {/* Preview controls inline in top bar (hidden below lg: no room on phones/tablets) */}
         <div className="hidden items-center gap-1 lg:flex">
           {isEditingRoute ? (
@@ -5668,7 +5691,7 @@ function EditorPageInner() {
             ) : (
             <>
             {/* Messages */}
-            <div ref={chatScrollRef} onScroll={handleChatScroll} className="flex-1 min-w-0 overflow-y-auto px-4 pt-4 space-y-4 scrollbar-thin flex flex-col">
+            <div ref={chatScrollRef} onScroll={handleChatScroll} className="flex-1 min-w-0 overflow-y-auto px-4 pt-4 pb-8 space-y-4 scrollbar-thin flex flex-col">
               <div className="flex-1" />
               {messages.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-full text-center px-6">
@@ -6565,7 +6588,7 @@ function EditorPageInner() {
                     {/* Bottom toolbar row */}
                     <div className="@container flex items-center justify-between px-2 pb-2 mt-1">
                       {/* Left: Attachment + Toggles Group */}
-                      <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden">
+                      <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
                         {/* + button (rounded-full) */}
                         <button
                           onClick={fileAttachments.openFilePicker}
@@ -6970,7 +6993,8 @@ function EditorPageInner() {
                     ref={iframeRef}
                     src={previewUrl}
                     onLoad={() => setPreviewFrameLoaded(true)}
-                    className="h-full w-full border-0 bg-background"
+                    className="h-full w-full border-0 bg-neutral-950"
+                    style={{ backgroundColor: "#0a0a0a" }}
                     title="App Preview"
                     // allow-same-origin is required: without it the iframe gets
                     // an opaque origin and accessing window.localStorage throws
@@ -6981,7 +7005,7 @@ function EditorPageInner() {
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
                     allow="microphone; autoplay; clipboard-write"
                   />
-                  {/* White-flash mask — solid theme-background overlay ABOVE
+                  {/* White-flash mask — solid dark overlay ABOVE
                       the iframe while its document loads. The white comes
                       from inside the iframe's own document (default white
                       canvas, then the previewed app's unstyled index.html),
@@ -6993,20 +7017,20 @@ function EditorPageInner() {
                   {previewOverlayVisible && (
                     <div
                       aria-hidden={previewFrameLoaded}
-                      className={`absolute inset-0 z-10 flex flex-col items-center justify-center bg-background transition-opacity duration-300 ${
+                      className={`absolute inset-0 z-10 flex flex-col items-center justify-center bg-neutral-950 transition-opacity duration-300 ${
                         previewFrameLoaded
                           ? "pointer-events-none opacity-0"
                           : "opacity-100"
                       }`}
                     >
                       <div className="relative mb-5">
-                        <div className="h-10 w-10 rounded-full border-2 border-border border-t-brand-400 animate-spin" />
+                        <div className="h-10 w-10 rounded-full border-2 border-neutral-800 border-t-brand-400 animate-spin" />
                         <Sparkles className="absolute inset-0 m-auto h-4 w-4 text-brand-400" />
                       </div>
-                      <h3 className="text-sm font-medium text-foreground mb-1">
+                      <h3 className="text-sm font-medium text-neutral-100 mb-1">
                         Loading preview...
                       </h3>
-                      <p className="text-xs text-muted-foreground max-w-[260px] text-center">
+                      <p className="text-xs text-neutral-400 max-w-[260px] text-center">
                         Starting the live preview so you can see changes instantly.
                       </p>
                     </div>
@@ -7053,21 +7077,21 @@ function EditorPageInner() {
                   {(isFirstGeneration || scaffoldStatus !== "ready" || hasActiveToolCalls) && (
                     <div className={`absolute inset-0 z-10 flex flex-col items-center justify-center transition-opacity duration-500 ${
                       scaffoldStatus !== "ready" || isFirstGeneration
-                        ? "bg-background/90 backdrop-blur-sm"
-                        : "bg-background/75 backdrop-blur-[2px]"
+                        ? "bg-neutral-950/90 backdrop-blur-sm"
+                        : "bg-neutral-950/80 backdrop-blur-[2px]"
                     }`}>
                       <div className="relative mb-5">
-                        <div className="h-10 w-10 rounded-full border-2 border-border border-t-brand-400 animate-spin" />
+                        <div className="h-10 w-10 rounded-full border-2 border-neutral-800 border-t-brand-400 animate-spin" />
                         <Sparkles className="absolute inset-0 m-auto h-4 w-4 text-brand-400" />
                       </div>
-                      <h3 className="text-sm font-medium text-foreground mb-1">
+                      <h3 className="text-sm font-medium text-neutral-100 mb-1">
                         {scaffoldStatus !== "ready"
                           ? "Setting up workspace..."
                           : planPhase === "building"
                             ? "Building from plan..."
                             : "Building your app..."}
                       </h3>
-                      <p className="text-xs text-muted-foreground max-w-[260px] text-center">
+                      <p className="text-xs text-neutral-400 max-w-[260px] text-center">
                         {liveStatus || scaffoldProgressMsg || (scaffoldStatus !== "ready" ? "Installing dependencies" : "AI is writing code")}
                       </p>
                     </div>
