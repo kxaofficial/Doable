@@ -46,7 +46,7 @@ function CategoryPill({
       onClick={onClick}
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
         active
-          ? "bg-brand-500/20 text-brand-300 ring-1 ring-brand-500/40"
+          ? "bg-brand-500/20 text-brand-700 ring-1 ring-brand-500/40 dark:text-brand-300"
           : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
       }`}
     >
@@ -197,8 +197,8 @@ export function MarketplacePanel({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex-1 overflow-y-auto">
       {/* Hero */}
-      <div className="px-8 pt-8 pb-6">
-        <div className="flex items-center gap-3 mb-2">
+      <div className="px-4 pt-8 pb-6 sm:px-8">
+        <div className="flex flex-wrap items-center gap-3 mb-2">
           <div className="p-2 bg-brand-500/15 rounded-lg">
             <Store className="w-6 h-6 text-brand-400" />
           </div>
@@ -211,7 +211,7 @@ export function MarketplacePanel({ workspaceId }: { workspaceId: string }) {
             <HelpCircle className="h-3 w-3" />
             Discover vs Marketplace
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <button
               onClick={() => setImportOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent transition-colors"
@@ -244,13 +244,13 @@ export function MarketplacePanel({ workspaceId }: { workspaceId: string }) {
       </div>
 
       {/* Search + Sort */}
-      <div className="px-8 pb-4 flex items-center gap-3">
-        <div className="relative flex-1 max-w-md">
+      <div className="px-4 pb-4 flex flex-wrap items-center gap-3 sm:px-8">
+        <div className="relative min-w-[180px] flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search environments, skills, tags..."
+            placeholder="Search environments…"
             className="pl-9"
           />
         </div>
@@ -276,7 +276,7 @@ export function MarketplacePanel({ workspaceId }: { workspaceId: string }) {
       </div>
 
       {/* Category pills */}
-      <div className="px-8 pb-4 flex items-center gap-2 overflow-x-auto scrollbar-none">
+      <div className="px-4 pb-4 flex flex-wrap items-center gap-2 sm:px-8">
         <Filter className="w-4 h-4 text-muted-foreground shrink-0" />
         {allCategories.map((cat) => (
           <CategoryPill
@@ -289,7 +289,7 @@ export function MarketplacePanel({ workspaceId }: { workspaceId: string }) {
       </div>
 
       {/* Results */}
-      <div className="px-8 pb-8">
+      <div className="px-4 pb-8 sm:px-8">
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
