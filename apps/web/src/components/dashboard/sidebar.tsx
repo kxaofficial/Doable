@@ -34,7 +34,7 @@ import type { Folder } from "@doable/shared";
 export { DASHBOARD_EVENTS, PROJECT_DRAG_TYPE, emitDashboardEvent } from "./sidebar-events";
 export type { DashboardFilter } from "./sidebar-events";
 
-import { DASHBOARD_EVENTS, PROJECT_DRAG_TYPE, emitDashboardEvent, type DashboardFilter } from "./sidebar-events";
+import { DASHBOARD_EVENTS, PROJECT_DRAG_TYPE, SEARCH_FOCUS_PENDING_KEY, emitDashboardEvent, type DashboardFilter } from "./sidebar-events";
 import { NavItem, GitHubIcon, SectionHeader, FolderNode, buildFolderTree } from "./sidebar-components";
 
 // ---- Main Sidebar Component ----
@@ -159,6 +159,22 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
     onNavigate?.();
   };
 
+  const handleSearchClick = () => {
+    // The search field lives in the dashboard page content, and on mobile
+    // the sidebar drawer (fixed overlay) covers that content — focusing the
+    // field without closing the drawer leaves search hidden behind the
+    // drawer and unusable. Route to the dashboard if needed, close the
+    // drawer, then focus. When routing first, the SEARCH_FOCUS event would
+    // fire before the dashboard page (its only listener) mounts, so leave a
+    // pending flag the dashboard checks on mount instead.
+    if (pathname !== "/dashboard") {
+      try { sessionStorage.setItem(SEARCH_FOCUS_PENDING_KEY, "1"); } catch { /* storage unavailable */ }
+      router.push("/dashboard");
+    }
+    onNavigate?.();
+    emitDashboardEvent(DASHBOARD_EVENTS.SEARCH_FOCUS);
+  };
+
   const handleCreateFolder = async () => {
     if (!newFolderName.trim() || !activeWorkspaceId || folderSubmitting) return;
     setFolderSubmitting(true);
@@ -267,7 +283,7 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => setCreateWsOpen(true)}><Plus className="mr-2 h-4 w-4" />Create workspace</DropdownMenuItem>
-              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => router.push("/workspace-settings")}><Settings className="mr-2 h-4 w-4" />Workspace settings</DropdownMenuItem>
+              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => { router.push("/workspace-settings"); onNavigate?.(); }}><Settings className="mr-2 h-4 w-4" />Workspace settings</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <div className="space-y-2">
@@ -295,7 +311,7 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
         <nav className="flex-1 overflow-y-auto px-2">
           <div className="space-y-0.5">
             <NavItem icon={Home} label="Home" active={pathname === "/dashboard" && activeFilter === "all" && !activeFolder} onClick={() => handleFilterClick("all")} />
-            <NavItem icon={Search} label="Search" shortcut="\u2318K" onClick={() => emitDashboardEvent(DASHBOARD_EVENTS.SEARCH_FOCUS)} />
+            <NavItem icon={Search} label="Search" shortcut="\u2318K" onClick={handleSearchClick} />
             <NavItem icon={LayoutTemplate} label="Templates" active={pathname === "/dashboard/templates"} onClick={() => { router.push("/dashboard/templates"); onNavigate?.(); }} />
             <NavItem icon={Compass} label="Discover" active={pathname === "/discover"} onClick={() => { router.push("/discover"); onNavigate?.(); }} />
             <NavItem icon={Store} label="Marketplace" active={pathname.startsWith("/marketplace")} onClick={() => { router.push("/marketplace"); onNavigate?.(); }} />
@@ -317,7 +333,7 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
             <NavItem icon={Star} label="Starred" active={activeFilter === "starred"} onClick={() => handleFilterClick("starred")} count={starredProjects.length} />
             <NavItem icon={UserCircle} label="Created by me" active={activeFilter === "created-by-me"} onClick={() => handleFilterClick("created-by-me")} />
             <NavItem icon={Users} label="Shared with me" active={activeFilter === "shared"} onClick={() => handleFilterClick("shared")} />
-            <NavItem icon={GitHubIcon} label="Import project" onClick={() => emitDashboardEvent(DASHBOARD_EVENTS.IMPORT_GITHUB)} />
+            <NavItem icon={GitHubIcon} label="Import project" onClick={() => { emitDashboardEvent(DASHBOARD_EVENTS.IMPORT_GITHUB); onNavigate?.(); }} />
           </div>
 
           {/* Starred mini list */}
@@ -376,7 +392,7 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
             <div className="rounded-lg bg-gradient-to-br from-brand-600/20 to-brand-600/10 border border-brand-500/20 p-3">
               <div className="flex items-center gap-2 mb-1.5"><Zap className="h-4 w-4 text-brand-500" /><span className="text-sm font-medium text-brand-700 dark:text-brand-300">Upgrade to Pro</span></div>
               <p className="text-[11px] text-muted-foreground mb-2.5">Get unlimited projects and priority AI generation.</p>
-              <button onClick={() => router.push("/billing")} className="w-full rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 transition-colors">Upgrade now</button>
+              <button onClick={() => { router.push("/billing"); onNavigate?.(); }} className="w-full rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 transition-colors">Upgrade now</button>
             </div>
           )}
           <DropdownMenu>
@@ -385,13 +401,13 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
               <div className="flex-1 text-left min-w-0"><p className="text-sm font-medium text-foreground truncate">{displayName}</p><p className="text-[11px] text-muted-foreground truncate">{user?.email ?? "kxa.official.support@gmail.com"}</p></div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => router.push("/settings")}><Settings className="mr-2 h-4 w-4" />Settings</DropdownMenuItem>
-              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => router.push("/ai-settings")}><Bot className="mr-2 h-4 w-4" />AI Settings</DropdownMenuItem>
-              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => router.push("/usage")}><BarChart3 className="mr-2 h-4 w-4" />Usage</DropdownMenuItem>
-              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => router.push("/billing")}><CreditCard className="mr-2 h-4 w-4" />Billing</DropdownMenuItem>
-              {user?.isPlatformAdmin && <DropdownMenuItem className="text-amber-800 font-bold dark:text-amber-400 dark:font-normal focus:bg-amber-500/10 focus:text-amber-700 dark:focus:text-amber-300" onClick={() => router.push("/admin")}><Shield className="mr-2 h-4 w-4" />System Admin</DropdownMenuItem>}
+              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => { router.push("/settings"); onNavigate?.(); }}><Settings className="mr-2 h-4 w-4" />Settings</DropdownMenuItem>
+              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => { router.push("/ai-settings"); onNavigate?.(); }}><Bot className="mr-2 h-4 w-4" />AI Settings</DropdownMenuItem>
+              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => { router.push("/usage"); onNavigate?.(); }}><BarChart3 className="mr-2 h-4 w-4" />Usage</DropdownMenuItem>
+              <DropdownMenuItem className="focus:bg-accent focus:text-accent-foreground" onClick={() => { router.push("/billing"); onNavigate?.(); }}><CreditCard className="mr-2 h-4 w-4" />Billing</DropdownMenuItem>
+              {user?.isPlatformAdmin && <DropdownMenuItem className="text-amber-800 font-bold dark:text-amber-400 dark:font-normal focus:bg-amber-500/10 focus:text-amber-700 dark:focus:text-amber-300" onClick={() => { router.push("/admin"); onNavigate?.(); }}><Shield className="mr-2 h-4 w-4" />System Admin</DropdownMenuItem>}
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-400 focus:bg-red-500/10 focus:text-red-400" onClick={async () => { await logout(); router.push("/"); }}><LogOut className="mr-2 h-4 w-4" />Sign out</DropdownMenuItem>
+              <DropdownMenuItem className="text-red-400 focus:bg-red-500/10 focus:text-red-400" onClick={async () => { await logout(); router.push("/"); onNavigate?.(); }}><LogOut className="mr-2 h-4 w-4" />Sign out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
