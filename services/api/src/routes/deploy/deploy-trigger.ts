@@ -11,8 +11,11 @@ import {
   computeSitePublishLocation,
   deleteCloudflareDns,
   getPublishedSiteDir,
+  SITES_DIR,
 } from "../../deploy/adapters/doable-cloud.js";
+import { computePublishLocation } from "../../deploy/topology.js";
 import { rm } from "node:fs/promises";
+import path from "node:path";
 import { emitActivity } from "../../lib/activity.js";
 import {
   platformSettingQueries,
@@ -245,12 +248,23 @@ deployTriggerRoutes.delete("/:projectId/publish", async (c) => {
   // Remove on-disk site directories. Continue even if one removal fails so
   // the DB state still gets cleared.
   for (const env of ["production", "preview"] as const) {
-    try {
-      await rm(getPublishedSiteDir(subdomain, env), { recursive: true, force: true });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[unpublish] Failed to remove ${env} site dir for ${projectId}:`, msg);
-      filesError = filesError ? `${filesError}; ${msg}` : msg;
+    // The on-disk layout depends on the publish topology: subdomain writes
+    // SITES_DIR/<siteSubdomain>/ (via getPublishedSiteDir), path writes
+    // flat to SITES_DIR/<dirKey>/. Remove both candidates — rm with
+    // force:true silently no-ops on the one this publish never used, so
+    // unpublish cleans up correctly under either topology.
+    const dirs = [
+      getPublishedSiteDir(subdomain, env),
+      path.join(SITES_DIR, computePublishLocation(subdomain, env, "path").dirKey),
+    ];
+    for (const dir of dirs) {
+      try {
+        await rm(dir, { recursive: true, force: true });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[unpublish] Failed to remove ${env} site dir for ${projectId}:`, msg);
+        filesError = filesError ? `${filesError}; ${msg}` : msg;
+      }
     }
   }
 
