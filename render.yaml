@@ -35,7 +35,12 @@ services:
       - { key: NODE_ENV, value: production }
       # Per-app database + AI runtime. ON by default; set to "0" to disable.
       - { key: DOABLE_APP_DB_ENABLED, value: "1" }
-      - { key: DOABLE_APP_AI_ENABLED, value: "1" }
+            - { key: DOABLE_APP_AI_ENABLED, value: "1" }
+      # Envelope encryption for stored credentials (per-workspace DEK,
+      # AES-256-GCM; see services/api/src/lib/envelope-crypto.ts). "1" makes
+      # NEW credential writes use envelope_v1; reads auto-detect the format,
+      # so existing pgp_sym-encrypted rows keep working untouched.
+      - { key: DOABLE_ENVELOPE_ENCRYPTION, value: "1" }
       - { key: API_PORT, value: "4000" }
       - { key: API_HOST, value: "0.0.0.0" }
       - { key: WS_PORT, value: "4001" }
