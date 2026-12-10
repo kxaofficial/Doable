@@ -202,7 +202,7 @@ export function DoableAiSettingsTab({ workspaceId, isAdmin }: Props) {
               rows={4}
               disabled={!isAdmin}
               placeholder="(none — projects ship with no pinned prompt)"
-              className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm disabled:opacity-50"
+              className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-6 disabled:opacity-50"
               data-testid="ws-default-prompt"
             />
             <p className="mt-1 text-xs text-muted-foreground">
@@ -274,7 +274,7 @@ export function DoableAiSettingsTab({ workspaceId, isAdmin }: Props) {
               onChange={(e) => setPersDraftPrompt(e.target.value.slice(0, MAX_PROMPT))}
               rows={3}
               placeholder="(none — workspace default applies)"
-              className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm"
+              className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-6"
               data-testid="pers-default-prompt"
             />
             <p className="mt-1 text-xs text-muted-foreground">
