@@ -85,11 +85,11 @@ export function ThumbnailsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs text-muted-foreground">Generate missing project thumbnails and view the generation log.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button onClick={handleGenerateMissing} disabled={generating} className="gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm">
             {generating ? <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</> : <><Play className="h-4 w-4" /> Generate Missing Thumbnails</>}
           </Button>
@@ -119,8 +119,8 @@ export function ThumbnailsPanel() {
               <div key={log.id} className="px-4 py-2.5 flex items-center gap-3 text-sm hover:bg-accent">
                 {statusIcon(log.status)}
                 <div className="flex-1 min-w-0">
-                  <span className="text-foreground font-medium truncate block">{log.current_project_name ?? log.project_name ?? log.project_id.slice(0, 8)}</span>
-                  {log.error_message && <span className="text-xs text-red-400 truncate block">{log.error_message}</span>}
+                  <span className="text-foreground font-medium break-words block">{log.current_project_name ?? log.project_name ?? log.project_id.slice(0, 8)}</span>
+                  {log.error_message && <span className="text-xs text-red-600 dark:text-red-400 break-words block">{log.error_message}</span>}
                 </div>
                 <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${log.triggered_by === "admin" ? "bg-purple-900/30 text-purple-400" : log.triggered_by === "regenerate" ? "bg-blue-900/30 text-blue-400" : "bg-secondary text-muted-foreground"}`}>{log.triggered_by}</span>
                 {log.duration_ms != null && <span className="text-xs text-muted-foreground">{log.duration_ms}ms</span>}
@@ -263,12 +263,12 @@ export function CopilotSessionsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-brand-400" /><span className="text-foreground font-medium">{data.poolSize}</span>/{data.maxEngines} engines</span>
-          <span>RSS <span className="text-foreground font-medium">{formatBytes(data.processMemory.rss)}</span></span>
-          <span>Heap <span className="text-foreground font-medium">{formatBytes(data.processMemory.heapUsed)}</span> / {formatBytes(data.processMemory.heapTotal)}</span>
-          <span>Uptime <span className="text-foreground font-medium">{formatUptime(data.uptime)}</span></span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">RSS <span className="text-foreground font-medium">{formatBytes(data.processMemory.rss)}</span></span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">Heap <span className="text-foreground font-medium">{formatBytes(data.processMemory.heapUsed)}</span> / {formatBytes(data.processMemory.heapTotal)}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">Uptime <span className="text-foreground font-medium">{formatUptime(data.uptime)}</span></span>
         </div>
         <div className="flex items-center gap-2">
           {data.poolSize > 0 && (
@@ -296,7 +296,7 @@ export function CopilotSessionsPanel() {
                   <div className={`h-2.5 w-2.5 rounded-full shrink-0 ${engine.activeRequests > 0 ? "bg-green-500 animate-pulse" : "bg-muted"}`} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-foreground font-medium truncate">{engine.projectName ?? "Unknown Project"}</span>
+                      <span className="min-w-0 break-words leading-snug text-sm text-foreground font-medium">{engine.projectName ?? "Unknown Project"}</span>
                       <span className="text-[10px] text-muted-foreground font-mono">{engine.projectId.slice(0, 8)}</span>
                     </div>
                     {engine.chatSessions.length > 0 && (
