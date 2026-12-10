@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import {
   Star,
   Download,
@@ -98,11 +99,9 @@ export default function MarketplaceListingPage({ params }: { params: Promise<{ s
         <Package className="w-12 h-12" />
         <p className="font-medium text-foreground">Listing not found</p>
         <p className="text-sm">It may have been removed or unpublished.</p>
-        <Link href="/marketplace" className="mt-2">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-3.5 h-3.5 mr-2" /> Back to Marketplace
-          </Button>
-        </Link>
+        <Button variant="outline" size="sm" className="mt-2" onClick={() => backOrPush(router, "/marketplace")}>
+          <ArrowLeft className="w-3.5 h-3.5 mr-2" /> Back
+        </Button>
       </div>
     );
   }
@@ -114,12 +113,13 @@ export default function MarketplaceListingPage({ params }: { params: Promise<{ s
       {/* Header strip */}
       <div className="border-b border-border bg-card/30">
         <div className="max-w-5xl mx-auto px-8 py-4">
-          <Link
-            href="/marketplace"
+          <button
+            type="button"
+            onClick={() => backOrPush(router, "/marketplace")}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Marketplace
-          </Link>
+            <ArrowLeft className="w-3.5 h-3.5" /> Back
+          </button>
         </div>
       </div>
 
