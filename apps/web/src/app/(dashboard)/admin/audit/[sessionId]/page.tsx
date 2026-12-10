@@ -7,8 +7,8 @@
  * (if persisted) for one session. Viewing this page is itself audited.
  */
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { backOrPush } from "@/lib/back-navigation";
 import { ArrowLeft, Loader2, ShieldCheck, User as UserIcon, Bot, Wrench, Brain } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { usePlatformAdmin } from "@/hooks/use-platform-admin";
@@ -94,7 +94,7 @@ export default function AdminAuditConversationPage() {
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
         <ShieldCheck className="h-12 w-12" />
         <p className="font-medium text-foreground">Platform admin access required</p>
-        <Button variant="outline" size="sm" onClick={() => router.push("/dashboard")}>
+        <Button variant="outline" size="sm" onClick={() => backOrPush(router, "/dashboard")}>
           <ArrowLeft className="mr-2 h-3.5 w-3.5" /> Back
         </Button>
       </div>
@@ -105,12 +105,13 @@ export default function AdminAuditConversationPage() {
     <div className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-4xl px-8 py-8">
         <div className="mb-2 flex items-center gap-3">
-          <Link
-            href="/admin/audit"
+          <button
+            type="button"
+            onClick={() => backOrPush(router, "/admin/audit")}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Audit search
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back
+          </button>
         </div>
 
         {error && (
