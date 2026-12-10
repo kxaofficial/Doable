@@ -26,7 +26,7 @@ export function PreviewPanel() {
   // White-flash mask: same defect as the editor page — a fresh iframe paints
   // white from inside its own document until the previewed app's first paint,
   // and `previewLoading` starts false and only flips on refresh/navigate, so
-  // the initial load is uncovered. A solid theme-background overlay sits
+  // the initial load is uncovered. A solid dark overlay sits
   // above the iframe until its load event fires, then fades and unmounts.
   const [iframeDocLoaded, setIframeDocLoaded] = useState(false);
   const [loadMaskVisible, setLoadMaskVisible] = useState(true);
@@ -276,10 +276,10 @@ export function PreviewPanel() {
 
           {/* Loading overlay */}
           {previewLoading && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-950/90 backdrop-blur-sm">
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                <span className="text-xs text-muted-foreground">
+                <Loader2 className="h-6 w-6 animate-spin text-neutral-200" />
+                <span className="text-xs text-neutral-300">
                   Loading preview...
                 </span>
               </div>
@@ -321,12 +321,12 @@ export function PreviewPanel() {
             src={previewUrl}
             onLoad={onLoadWithHmrReset}
             onError={handleError}
-            className="h-full w-full border-0 bg-background"
+            className="h-full w-full border-0 bg-neutral-950"
             // Pin color-scheme so the embedded preview's `prefers-color-scheme: dark`
             // doesn't inherit from the editor's dark theme — that triggers AI scaffolds'
             // media-based dark CSS and renders text invisibly. Theme propagation goes via
             // the visual-edit bridge's class-based `.dark` mirror instead.
-            style={{ colorScheme: "light" }}
+            style={{ colorScheme: "light", backgroundColor: "#0a0a0a" }}
             // allow-same-origin: required so user apps that use localStorage
             // don't crash in the iframe (opaque-origin Storage throws and the
             // in-memory polyfill can't redefine the non-configurable getter).
@@ -338,7 +338,7 @@ export function PreviewPanel() {
             title="Project preview"
           />
 
-          {/* White-flash mask — solid theme-background overlay ABOVE the
+          {/* White-flash mask — solid dark overlay ABOVE the
               iframe while its document loads (the white paint comes from
               inside the iframe's own document, which the iframe element's
               background cannot cover). Fades out on the load event and
@@ -346,15 +346,15 @@ export function PreviewPanel() {
           {loadMaskVisible && !hasError && (
             <div
               aria-hidden={iframeDocLoaded}
-              className={`absolute inset-0 z-10 flex items-center justify-center bg-background transition-opacity duration-300 ${
+              className={`absolute inset-0 z-10 flex items-center justify-center bg-neutral-950 transition-opacity duration-300 ${
                 iframeDocLoaded
                   ? "pointer-events-none opacity-0"
                   : "opacity-100"
               }`}
             >
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                <span className="text-xs text-muted-foreground">
+                <Loader2 className="h-6 w-6 animate-spin text-neutral-200" />
+                <span className="text-xs text-neutral-300">
                   Loading preview...
                 </span>
               </div>
