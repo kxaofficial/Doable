@@ -192,15 +192,15 @@ export function ModelConfigTab({
       {isPlatformAdmin && (
         <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-4 py-3">
           <div className="flex items-start gap-2.5">
-            <Info className="h-4 w-4 text-blue-400 mt-0.5 shrink-0" />
+            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
             <div>
-              <p className="text-xs font-medium text-blue-300 mb-1">How model selection works</p>
-              <ol className="text-[11px] text-blue-300/80 space-y-0.5 list-decimal list-inside">
-                <li><strong className="text-blue-200">Enforcement</strong> (Access Control tab) — if active, everyone uses the enforced model. No exceptions.</li>
-                <li><strong className="text-blue-200">Personal Override</strong> — each member can pick their own model. Overrides workspace defaults for that member only.</li>
-                <li><strong className="text-blue-200">Workspace Defaults</strong> — the fallback for anyone who hasn&apos;t set a personal override.</li>
+              <p className="text-xs font-medium text-blue-700 dark:text-blue-300 mb-1">How model selection works</p>
+              <ol className="text-[11px] text-blue-700/90 dark:text-blue-300/80 space-y-0.5 list-decimal list-inside">
+                <li><strong className="text-blue-800 dark:text-blue-200">Enforcement</strong> (Access Control tab) — if active, everyone uses the enforced model. No exceptions.</li>
+                <li><strong className="text-blue-800 dark:text-blue-200">Personal Override</strong> — each member can pick their own model. Overrides workspace defaults for that member only.</li>
+                <li><strong className="text-blue-800 dark:text-blue-200">Workspace Defaults</strong> — the fallback for anyone who hasn&apos;t set a personal override.</li>
               </ol>
-              <p className="text-[11px] text-blue-300/60 mt-1.5">Higher-numbered rules are only used when the one above isn&apos;t set.</p>
+              <p className="text-[11px] text-blue-700/70 dark:text-blue-300/60 mt-1.5">Higher-numbered rules are only used when the one above isn&apos;t set.</p>
             </div>
           </div>
         </div>
