@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import type { Context } from "hono";
+import type { BlankEnv, BlankInput } from "hono/types";
 import {
   getDevServerInternalUrl,
   getDevServerInternalUrlWhenReady,
@@ -428,7 +430,11 @@ function renderInstallingDepHTML(pkg: string): string {
  * See BUG-2026-07-15-lovable-ai-chat.
  */
 export async function handleLovableChatBridge(
-  c: Parameters<Parameters<typeof previewRoutes.all>[1]>[0],
+  // The context of the `/preview/:projectId/*` handler below (previewRoutes
+  // is an untyped `new Hono()`, so its env/input are the Blank* defaults).
+  // Deriving this via Parameters<typeof previewRoutes.all> collapses to
+  // `never` — Hono's overloaded `all` has no single Parameters tuple.
+  c: Context<BlankEnv, "/preview/:projectId/*", BlankInput>,
   projectId: string,
 ): Promise<Response> {
   const [row] = await sql<{ workspace_id: string }[]>`
