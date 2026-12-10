@@ -194,7 +194,7 @@ export function SignupsPanel() {
               Discard changes
             </button>
           )}
-          <Button onClick={saveConfig} disabled={savingConfig || !configDirty} className="bg-brand-600 text-white hover:bg-brand-500">
+          <Button onClick={saveConfig} disabled={savingConfig || !configDirty} className="bg-brand-600 text-white hover:bg-brand-500 disabled:opacity-75">
             {savingConfig ? <><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />Saving...</> : "Save settings"}
           </Button>
         </div>
