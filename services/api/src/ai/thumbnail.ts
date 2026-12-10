@@ -152,32 +152,57 @@ export async function captureThumbnailEnsuringServer(
 }
 
 /**
- * Periodic backfill: find projects whose `thumbnail_url` is still NULL
- * (i.e. the original `scheduleThumbnailCapture` call after chat completion
- * either fired before the Puppeteer Chrome libs were installed, or hit a
- * transient Chrome launch error) and capture each one via
- * `captureThumbnailEnsuringServer` — which starts the project's dev
- * server when it isn't running, so idle projects heal too instead of
- * being skipped forever. Caps at 10 projects per sweep so a backlog
- * can't stall the API event loop.
+ * Periodic backfill: find projects with no usable thumbnail on disk and
+ * capture each one via `captureThumbnailEnsuringServer` — which starts
+ * the project's dev server when it isn't running, so idle projects heal
+ * too instead of being skipped forever. Two groups need healing:
  *
- * Captures run strictly sequentially (awaited in the loop): each one may
- * spin up an ephemeral dev server plus a Chrome capture, and running two
- * at once is a memory risk in the API container. A failed capture leaves
- * `thumbnail_url` NULL, so the next sweep retries it.
+ *   1. `thumbnail_url` is still NULL — the original
+ *      `scheduleThumbnailCapture` call after chat completion either fired
+ *      before the Puppeteer Chrome libs were installed, or hit a
+ *      transient Chrome launch error.
+ *   2. `thumbnail_url` is set but the PNG file is gone. Thumbnails live
+ *      on the container's ephemeral disk (`thumbnails/<projectId>.png`),
+ *      so every redeploy wipes them while the DB row survives — and the
+ *      GET route checks only file existence, so those projects would
+ *      404 forever if the sweep only looked at NULL URLs.
+ *
+ * Caps at 10 captures per sweep (shared across both groups) so a
+ * backlog can't stall the API event loop. Captures run strictly
+ * sequentially (awaited in the loop): each one may spin up an ephemeral
+ * dev server plus a Chrome capture, and running two at once is a memory
+ * risk in the API container. A failed capture changes nothing on disk
+ * or in the DB, so the next sweep retries the project.
  */
 export async function backfillMissingThumbnails(maxPerSweep = 10): Promise<number> {
   try {
-    const rows = await sql<{ id: string }[]>`
+    // Same lazy-import pattern as captureAndPersistThumbnail: keeps the
+    // Puppeteer module out of this file's static import graph.
+    // `thumbnailExists` is the exact check the GET route uses, against
+    // the exact file the route serves (`thumbnails/<projectId>.png`).
+    const { thumbnailExists } = await import("../thumbnails/capture.js");
+
+    const missingUrl = await sql<{ id: string }[]>`
       SELECT id FROM projects
       WHERE thumbnail_url IS NULL
         AND deleted_at IS NULL
       ORDER BY updated_at DESC
       LIMIT ${maxPerSweep * 4}
     `;
+
+    const withUrl = await sql<{ id: string }[]>`
+      SELECT id FROM projects
+      WHERE thumbnail_url IS NOT NULL
+        AND deleted_at IS NULL
+      ORDER BY updated_at DESC
+      LIMIT ${maxPerSweep * 4}
+    `;
+    const missingFile = withUrl.filter(({ id }) => !thumbnailExists(id));
+
+    const candidates = [...missingUrl, ...missingFile];
     let attempted = 0;
     let captured = 0;
-    for (const { id } of rows) {
+    for (const { id } of candidates) {
       if (attempted >= maxPerSweep) break;
       attempted++;
       if (await captureThumbnailEnsuringServer(id)) captured++;
@@ -198,6 +223,7 @@ export async function backfillMissingThumbnails(maxPerSweep = 10): Promise<numbe
  * so the API doesn't compete with the rest of startup work.
  */
 export function startThumbnailBackfillSweeper(): void {
+  console.log("[Thumbnail] backfill sweeper started");
   const FIRST_SWEEP_DELAY_MS = 30_000;
   const SWEEP_INTERVAL_MS = 10 * 60_000;
   setTimeout(() => {
