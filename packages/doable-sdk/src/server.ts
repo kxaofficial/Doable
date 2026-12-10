@@ -172,6 +172,46 @@ export function createServerClient(config?: ServerClientConfig): DoableClient {
           return { success: false, data: [], error: { code: "NETWORK_ERROR", message: err instanceof Error ? err.message : "Failed to list MCP tools" } };
         }
       },
+  },
+
+    // Voice is a browser-runtime surface: playback needs an audio device and
+    // listen() needs a microphone, neither of which exists in a Node server
+    // process. This implementation honours the DoableClient contract (every
+    // method resolves, never throws) and reports the truthful engine: "none"
+    // for speak/listen. isElevenLabsAvailable() is a real check — it asks the
+    // connector proxy which integrations have a live connection, exactly like
+    // the browser client. Generated apps that need audible speech or mic
+    // input must call voice from the browser client (@doable/sdk), not here.
+    voice: {
+      async speak(text: string, _opts?: { voice?: string }): Promise<{ engine: "elevenlabs" | "browser" | "none" }> {
+        if (!(text ?? "").trim()) return { engine: "none" };
+        // No audio output on the server — nothing was played.
+        return { engine: "none" };
+      },
+
+      stopSpeaking(): void {
+        // No playback can be in progress in a server process — no-op.
+      },
+
+      async listen(_opts?: { lang?: string; maxMs?: number }): Promise<{ text: string; engine: "elevenlabs" | "browser" | "none" }> {
+        // No microphone on the server — no transcript can be captured.
+        return { text: "", engine: "none" };
+      },
+
+      async isElevenLabsAvailable(): Promise<boolean> {
+        const url = `${proxyUrl}/available`;
+        const headers: Record<string, string> = {};
+        if (apiKey) headers["authorization"] = `Bearer ${apiKey}`;
+        if (projectId) headers["x-doable-project-id"] = projectId;
+        try {
+          const res = await fetch(url, { headers });
+          if (!res.ok) return false;
+          const body = await res.json();
+          return (body.integrations ?? []).some((i: { id?: string }) => i.id === "elevenlabs");
+        } catch {
+          return false;
+        }
+      },
     },
   };
 }
