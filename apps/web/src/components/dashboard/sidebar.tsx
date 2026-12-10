@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import {
   Bot, Home, Search, FolderOpen, FolderPlus, Star, UserCircle, Users,
   ChevronDown, ChevronRight, Zap, Settings, LogOut, CreditCard, Check,
-  ChevronsUpDown, Plus, Loader2, Shield, Compass, LayoutTemplate, Store, BarChart3, Server, Package,
+  ChevronsUpDown, Plus, Loader2, Shield, Compass, LayoutTemplate, Store, BarChart3, Server, Package, X,
 } from "lucide-react";
 import type { Folder } from "@doable/shared";
 
@@ -34,7 +34,7 @@ import type { Folder } from "@doable/shared";
 export { DASHBOARD_EVENTS, PROJECT_DRAG_TYPE, emitDashboardEvent } from "./sidebar-events";
 export type { DashboardFilter } from "./sidebar-events";
 
-import { DASHBOARD_EVENTS, PROJECT_DRAG_TYPE, SEARCH_FOCUS_PENDING_KEY, emitDashboardEvent, type DashboardFilter } from "./sidebar-events";
+import { DASHBOARD_EVENTS, PROJECT_DRAG_TYPE, emitDashboardEvent, type DashboardFilter } from "./sidebar-events";
 import { NavItem, GitHubIcon, SectionHeader, FolderNode, buildFolderTree } from "./sidebar-components";
 
 // ---- Main Sidebar Component ----
@@ -51,6 +51,9 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
   const [totalProjects, setTotalProjects] = useState(0);
 
   const [recentOpen, setRecentOpen] = useState(true);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchProjects, setSearchProjects] = useState<ApiProject[]>([]);
   const [foldersOpen, setFoldersOpen] = useState(true);
   const [activeFilter, setActiveFilter] = useState<DashboardFilter>("all");
   const [allProjectsDragOver, setAllProjectsDragOver] = useState(false);
@@ -159,21 +162,71 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
     onNavigate?.();
   };
 
+  // Search opens IN PLACE, anchored at the sidebar Search control: a panel
+  // expands directly under the control (never behind the drawer, never a
+  // navigation away). Suggestions filter from the first typed letter across
+  // the user's projects plus the app's main pages/actions. Picking a result
+  // closes the panel (and the mobile drawer) and navigates straight to that
+  // item's exact location; Esc/close returns without navigating.
+  const SEARCH_PAGES: { label: string; path: string }[] = [
+    { label: "Home / Dashboard", path: "/dashboard" },
+    { label: "Templates", path: "/dashboard/templates" },
+    { label: "Discover", path: "/discover" },
+    { label: "Marketplace", path: "/marketplace" },
+    { label: "Environments", path: "/workspace-settings?tab=environments" },
+    { label: "Running instances", path: "/runtime" },
+    { label: "Billing", path: "/billing" },
+    { label: "Usage", path: "/usage" },
+    { label: "Account settings", path: "/settings" },
+    { label: "Workspace settings", path: "/workspace-settings" },
+    { label: "AI settings", path: "/ai-settings" },
+    { label: "System administration", path: "/admin" },
+  ];
+
+  const openSearchPanel = useCallback(() => {
+    setSearchOpen(true);
+    // Fresh project list for suggestions (sidebar only keeps the 5 most
+    // recent); failure just leaves pages/actions searchable.
+    apiListProjects({ page: 1, pageSize: 100, workspaceId: activeWorkspaceId ?? undefined })
+      .then((res) => setSearchProjects(res.data))
+      .catch(() => {});
+  }, [activeWorkspaceId]);
+
   const handleSearchClick = () => {
-    // The search field lives in the dashboard page content, and on mobile
-    // the sidebar drawer (fixed overlay) covers that content — focusing the
-    // field without closing the drawer leaves search hidden behind the
-    // drawer and unusable. Route to the dashboard if needed, close the
-    // drawer, then focus. When routing first, the SEARCH_FOCUS event would
-    // fire before the dashboard page (its only listener) mounts, so leave a
-    // pending flag the dashboard checks on mount instead.
-    if (pathname !== "/dashboard") {
-      try { sessionStorage.setItem(SEARCH_FOCUS_PENDING_KEY, "1"); } catch { /* storage unavailable */ }
-      router.push("/dashboard");
+    if (searchOpen) {
+      setSearchOpen(false);
+      setSearchQuery("");
+    } else {
+      openSearchPanel();
     }
-    onNavigate?.();
-    emitDashboardEvent(DASHBOARD_EVENTS.SEARCH_FOCUS);
   };
+
+  const pickSearchResult = (path: string) => {
+    setSearchOpen(false);
+    setSearchQuery("");
+    if (pathname !== path) router.push(path);
+    onNavigate?.();
+  };
+
+  // ⌘K / Ctrl+K toggles the in-place search panel from anywhere in the shell.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // On /dashboard the page's own ⌘K handler focuses its search field;
+      // don't fight it — the sidebar panel is one click away there too.
+      if (pathname === "/dashboard") return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (searchOpen) {
+          setSearchOpen(false);
+          setSearchQuery("");
+        } else {
+          openSearchPanel();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [searchOpen, openSearchPanel, pathname]);
 
   const handleCreateFolder = async () => {
     if (!newFolderName.trim() || !activeWorkspaceId || folderSubmitting) return;
@@ -311,7 +364,86 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
         <nav className="flex-1 overflow-y-auto px-2">
           <div className="space-y-0.5">
             <NavItem icon={Home} label="Home" active={pathname === "/dashboard" && activeFilter === "all" && !activeFolder} onClick={() => handleFilterClick("all")} />
-            <NavItem icon={Search} label="Search" shortcut="\u2318K" onClick={handleSearchClick} />
+            <NavItem icon={Search} label="Search" shortcut="⌘K" onClick={handleSearchClick} />
+            {searchOpen && (() => {
+              const q = searchQuery.trim().toLowerCase();
+              const projectHits = (q
+                ? searchProjects.filter((p) => p.name.toLowerCase().includes(q))
+                : searchProjects
+              ).slice(0, 8);
+              const pageHits = (q
+                ? SEARCH_PAGES.filter((p) => p.label.toLowerCase().includes(q))
+                : SEARCH_PAGES
+              ).slice(0, 8);
+              const firstPath = projectHits[0]
+                ? `/editor/${projectHits[0].id}`
+                : pageHits[0]?.path;
+              return (
+                <div className="mx-1 mt-1 rounded-lg border border-border bg-card p-2 shadow-sm">
+                  <div className="flex items-center gap-1.5">
+                    <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <input
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setSearchOpen(false);
+                          setSearchQuery("");
+                        } else if (e.key === "Enter" && firstPath) {
+                          pickSearchResult(firstPath);
+                        }
+                      }}
+                      placeholder="Search projects and pages"
+                      className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                      aria-label="Search projects and pages"
+                    />
+                    <button
+                      onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
+                      className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                      title="Close search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="mt-1.5 max-h-64 overflow-y-auto">
+                    {projectHits.length === 0 && pageHits.length === 0 && (
+                      <p className="px-2 py-2 text-xs text-muted-foreground">No matches{q ? ` for "${searchQuery.trim()}"` : ""}.</p>
+                    )}
+                    {projectHits.length > 0 && (
+                      <>
+                        <p className="px-2 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Projects</p>
+                        {projectHits.map((p) => (
+                          <button
+                            key={p.id}
+                            onClick={() => pickSearchResult(`/editor/${p.id}`)}
+                            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent transition-colors"
+                          >
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted text-[10px]">{p.name.charAt(0)}</span>
+                            <span className="min-w-0 break-words leading-snug">{p.name}</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {pageHits.length > 0 && (
+                      <>
+                        <p className="px-2 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Pages</p>
+                        {pageHits.map((p) => (
+                          <button
+                            key={p.path}
+                            onClick={() => pickSearchResult(p.path)}
+                            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent transition-colors"
+                          >
+                            <Compass className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 break-words leading-snug">{p.label}</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
             <NavItem icon={LayoutTemplate} label="Templates" active={pathname === "/dashboard/templates"} onClick={() => { router.push("/dashboard/templates"); onNavigate?.(); }} />
             <NavItem icon={Compass} label="Discover" active={pathname === "/discover"} onClick={() => { router.push("/discover"); onNavigate?.(); }} />
             <NavItem icon={Store} label="Marketplace" active={pathname.startsWith("/marketplace")} onClick={() => { router.push("/marketplace"); onNavigate?.(); }} />
@@ -343,7 +475,7 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
               <div className="space-y-0.5 mt-0.5">
                 {starredProjects.slice(0, 3).map((project) => (
                   <button key={project.id} draggable onDragStart={(e) => { e.dataTransfer.setData(PROJECT_DRAG_TYPE, project.id); e.dataTransfer.effectAllowed = "move"; }} onClick={() => { router.push(`/editor/${project.id}`); onNavigate?.(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
-                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400 shrink-0" /><span className="truncate text-xs">{project.name}</span>
+                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400 shrink-0" /><span className="min-w-0 break-words text-left leading-snug text-xs">{project.name}</span>
                   </button>
                 ))}
               </div>
@@ -360,7 +492,7 @@ export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void } = {
                 {recentProjects.length === 0 && <p className="px-3 py-2 text-[11px] text-muted-foreground">No recent projects</p>}
                 {recentProjects.map((project) => (
                   <button key={project.id} draggable onDragStart={(e) => { e.dataTransfer.setData(PROJECT_DRAG_TYPE, project.id); e.dataTransfer.effectAllowed = "move"; }} onClick={() => { router.push(`/editor/${project.id}`); onNavigate?.(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
-                    <div className="flex h-5 w-5 items-center justify-center rounded bg-muted text-[10px] shrink-0">{project.name.charAt(0)}</div><span className="truncate text-xs">{project.name}</span>
+                    <div className="flex h-5 w-5 items-center justify-center rounded bg-muted text-[10px] shrink-0">{project.name.charAt(0)}</div><span className="min-w-0 break-words text-left leading-snug text-xs">{project.name}</span>
                   </button>
                 ))}
               </div>
