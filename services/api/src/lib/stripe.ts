@@ -189,6 +189,13 @@ export async function createTopUpSession(opts: {
           product_data: {
             name: `${opts.credits} AI Credits`,
             description: "One-time credit top-up for Kxai bot",
+            // Managed Payments requires the tax code on the product in the
+            // request itself — the Stripe Tax-settings account default
+            // (also txcd_10103000) does NOT satisfy it, which is why top-ups
+            // failed with "the product tax code is missing" even after the
+            // account default was set. SaaS–personal, same code as the Pro
+            // catalog product.
+            tax_code: "txcd_10103000",
           },
           unit_amount: opts.amount,
         },
