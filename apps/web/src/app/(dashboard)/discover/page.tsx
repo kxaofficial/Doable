@@ -307,7 +307,7 @@ export default function DiscoverPage() {
         )}
 
         {/* Category Filter Tabs */}
-        <div className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-border pb-px">
+        <div className="mb-6 flex flex-wrap items-center gap-1 border-b border-border pb-px">
           <button
             onClick={() => {
               setActiveCategory(null);
