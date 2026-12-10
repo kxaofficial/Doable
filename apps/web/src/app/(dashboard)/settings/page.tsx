@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Monitor, ArrowLeft } from "lucide-react";
 import { useBrandTheme } from "@/hooks/use-brand-theme";
+import { backOrPush } from "@/lib/back-navigation";
 import { getPasswordStrength, SettingsSection } from "./settings-helpers";
 import {
   ProfileSection,
@@ -33,9 +34,11 @@ export default function SettingsPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const [theme, setTheme] = useState<"dark" | "light" | "system">(() => {
-    if (typeof window === "undefined") return "dark";
+    if (typeof window === "undefined") return "system";
     const stored = localStorage.getItem("doable_theme") as "dark" | "light" | "system" | null;
-    return stored ?? "dark";
+    // Default for a user who has never chosen is System (follow the device).
+    // A saved choice is read back verbatim and never overwritten here.
+    return stored ?? "system";
   });
   const { brandTheme, changeBrandTheme } = useBrandTheme();
 
@@ -158,8 +161,8 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
       <div className="mb-8">
-        <button onClick={() => router.push("/dashboard")} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="h-4 w-4" />Back to dashboard
+        <button onClick={() => backOrPush(router, "/dashboard")} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+          <ArrowLeft className="h-4 w-4" />Back
         </button>
         <h1 className="text-2xl font-bold text-foreground">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">Manage your account preferences and security.</p>
