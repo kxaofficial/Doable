@@ -66,6 +66,38 @@ export async function enableRls(
 
 // ─── Data-plane helpers ─────────────────────────────────────
 
+// The data worker returns raw JSON error bodies (e.g. a 503
+// WORKER_UNAVAILABLE dump). Never surface that verbatim in the settings UI —
+// translate it into a short human-readable message.
+function humanDataError(status: number, body: string): string {
+  let code = "";
+  let message = "";
+  try {
+    const parsed = JSON.parse(body) as {
+      error?: { code?: string; message?: string } | string;
+      message?: string;
+    };
+    if (typeof parsed.error === "string") message = parsed.error;
+    else if (parsed.error) {
+      code = parsed.error.code ?? "";
+      message = parsed.error.message ?? "";
+    } else if (parsed.message) message = parsed.message;
+  } catch {
+    // Non-JSON body — fall through to the generic messages below.
+  }
+  if (code === "WORKER_UNAVAILABLE" || status === 503) {
+    return "The project database isn't available right now. The data service may still be starting — wait a moment and try again.";
+  }
+  if (status === 401 || status === 403) {
+    return "You don't have access to this project's database.";
+  }
+  if (status === 404) {
+    return "This project doesn't have a database yet.";
+  }
+  if (message && message.length <= 200 && !message.startsWith("{")) return message;
+  return `The database request failed (error ${status}). Please try again.`;
+}
+
 async function dataFetch<T>(
   apiBase: string,
   path: string,
@@ -85,7 +117,7 @@ async function dataFetch<T>(
   });
   if (!res.ok) {
     const text = await res.text().catch(() => res.statusText);
-    throw new Error(`data/${path} ${res.status}: ${text}`);
+    throw new Error(humanDataError(res.status, text));
   }
   return res.json() as Promise<T>;
 }
