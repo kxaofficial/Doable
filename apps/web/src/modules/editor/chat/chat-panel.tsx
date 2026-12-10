@@ -165,7 +165,7 @@ export function ChatPanel() {
             />
             <HeaderPhaseIcon phase={streamingPhase} />
             <span
-              className={`text-[11px] font-medium truncate max-w-[160px] ${
+              className={`min-w-0 break-words leading-snug text-[11px] font-medium ${
                 isErrorPhase ? "text-red-400" : "text-brand-400"
               }`}
             >
