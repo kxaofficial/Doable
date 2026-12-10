@@ -4,15 +4,21 @@ import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { backOrPush } from "@/lib/back-navigation";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUp, CreditCard, Zap, ExternalLink, Loader2, CheckCircle2, XCircle, AlertTriangle, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, CreditCard, Zap, Loader2, CheckCircle2, XCircle, AlertTriangle, X } from "lucide-react";
 import { PricingCards } from "@/modules/billing/components/pricing-cards";
 import { CreditDisplay } from "@/modules/billing/components/credit-display";
+import { CurrentPlanCard } from "@/modules/billing/components/current-plan-card";
+import { PaymentMethodCard } from "@/modules/billing/components/payment-method-card";
+import { InvoicesList } from "@/modules/billing/components/invoices-list";
 import {
   usePlans,
   useCredits,
   useUsage,
   useBillingActions,
   useCurrentPlan,
+  useSubscriptionDetail,
+  useInvoices,
+  usePaymentMethod,
 } from "@/modules/billing/hooks/use-billing";
 import { apiFetch, type ApiWorkspace } from "@/lib/api";
 
@@ -90,9 +96,73 @@ function BillingPage() {
   const { plans, loading: plansLoading } = usePlans();
   const { credits, loading: creditsLoading } = useCredits(WORKSPACE_ID);
   const { usage, loading: usageLoading } = useUsage(WORKSPACE_ID);
-  const { subscribe, openPortal, topUp, loading: actionLoading, error: actionError, clearError } =
-    useBillingActions(WORKSPACE_ID);
+  const {
+    subscribe,
+    openPortal,
+    topUp,
+    changePlan,
+    cancelSubscription,
+    resumeSubscription,
+    loading: actionLoading,
+    error: actionError,
+    clearError,
+  } = useBillingActions(WORKSPACE_ID);
   const { plan: currentPlan } = useCurrentPlan(WORKSPACE_ID);
+  const {
+    detail: subscriptionDetail,
+    loading: detailLoading,
+    refresh: refreshDetail,
+  } = useSubscriptionDetail(WORKSPACE_ID);
+  const {
+    invoices,
+    loading: invoicesLoading,
+    refresh: refreshInvoices,
+  } = useInvoices(WORKSPACE_ID);
+  const { paymentMethod, loading: paymentMethodLoading } =
+    usePaymentMethod(WORKSPACE_ID);
+
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const hasActiveSubscription =
+    !!subscriptionDetail?.stripeSubscriptionId &&
+    subscriptionDetail.status !== "none" &&
+    subscriptionDetail.status !== "canceled";
+
+  // Plan selection: workspaces with a live Stripe subscription switch in
+  // place (no new checkout); everyone else starts checkout as before.
+  const handleSelectPlan = async (
+    planId: string,
+    interval: "monthly" | "yearly",
+  ) => {
+    if (hasActiveSubscription) {
+      const ok = await changePlan(planId, interval);
+      if (ok) {
+        setNotice("Your plan has been updated.");
+        refreshDetail();
+        refreshInvoices();
+      }
+    } else {
+      await subscribe(planId, interval);
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    const ok = await cancelSubscription();
+    if (ok) {
+      setNotice(
+        "Your subscription will end at the close of the current billing period.",
+      );
+      refreshDetail();
+    }
+  };
+
+  const handleResumeSubscription = async () => {
+    const ok = await resumeSubscription();
+    if (ok) {
+      setNotice("Your subscription has been resumed and will renew as usual.");
+      refreshDetail();
+    }
+  };
 
   // Show loading spinner while resolving workspace
   if (wsLoading) {
@@ -162,6 +232,21 @@ function BillingPage() {
           Credits added successfully!
         </div>
       )}
+      {notice && (
+        <div className="flex items-center justify-between rounded-lg border border-green-800 bg-green-950/50 p-4 text-sm text-green-300">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-green-400" />
+            {notice}
+          </div>
+          <button
+            onClick={() => setNotice(null)}
+            className="shrink-0 rounded p-1 text-green-400 hover:bg-green-900/50 hover:text-green-300 transition-colors"
+            aria-label="Dismiss message"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {actionError && (
         <div className="flex items-center justify-between rounded-lg border border-red-800 bg-red-950/50 p-4 text-sm text-red-300">
           <div className="flex items-center gap-3">
@@ -177,6 +262,27 @@ function BillingPage() {
           </button>
         </div>
       )}
+
+      {/* Current Plan + Payment Method */}
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <CurrentPlanCard
+            detail={subscriptionDetail}
+            plans={plans}
+            fallbackPlanId={currentPlan}
+            loading={detailLoading}
+            actionLoading={actionLoading}
+            onCancel={handleCancelSubscription}
+            onResume={handleResumeSubscription}
+          />
+        </div>
+        <PaymentMethodCard
+          paymentMethod={paymentMethod}
+          loading={paymentMethodLoading}
+          actionLoading={actionLoading}
+          onUpdate={() => openPortal()}
+        />
+      </div>
 
       {/* Credits Overview */}
       <CreditDisplay
@@ -233,11 +339,19 @@ function BillingPage() {
         ) : (
           <PricingCards
             plans={plans}
-            currentPlan={currentPlan}
-            onSelect={subscribe}
+            currentPlan={subscriptionDetail?.planId ?? currentPlan}
+            currentInterval={subscriptionDetail?.interval ?? null}
+            switchMode={hasActiveSubscription}
+            onSelect={handleSelectPlan}
             loading={actionLoading}
           />
         )}
+      </section>
+
+      {/* Invoices */}
+      <section>
+        <h2 className="mb-4 text-xl font-semibold text-foreground">Invoices</h2>
+        <InvoicesList invoices={invoices} loading={invoicesLoading} />
       </section>
 
       {/* Usage History */}
