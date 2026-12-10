@@ -58,7 +58,18 @@ export function ProjectCard({
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const statusStyle = STATUS_STYLES[project.status] ?? STATUS_STYLES.draft!;
   const [imgFailed, setImgFailed] = useState(false);
-  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+  // Thumbnail existence is a disk fact on the API: GET /thumbnails/<id>.png
+  // serves the captured PNG (or a no-store 404). The thumbnail_url DB field
+  // can lag behind the file (it is written by a best-effort update after
+  // capture), so fall back to the canonical URL and let onError decide —
+  // the placeholder below renders only when no thumbnail actually exists.
+  const thumbnailSrc = project.thumbnail_url
+    ? project.thumbnail_url.startsWith("http")
+      ? project.thumbnail_url
+      : `${API_URL}${project.thumbnail_url.startsWith("/") ? "" : "/"}${project.thumbnail_url}`
+    : `${API_URL}/thumbnails/${project.id}.png`;
+  const thumbnailUrl = `${thumbnailSrc}${thumbnailSrc.includes("?") ? "&" : "?"}v=${encodeURIComponent(project.updated_at)}`;
   const colorIdx = getProjectColorIndex(project.name);
 
   return (
@@ -77,10 +88,10 @@ export function ProjectCard({
       onContextMenu={onContextMenu}
     >
       {/* Thumbnail — real image with gradient fallback */}
-      <div className={`relative h-36 rounded-t-xl overflow-hidden ${(!project.thumbnail_url || imgFailed) ? `bg-gradient-to-br ${PROJECT_GRADIENTS[colorIdx]}` : ''}`}>
-        {project.thumbnail_url && !imgFailed ? (
+      <div className={`relative h-36 rounded-t-xl overflow-hidden ${imgFailed ? `bg-gradient-to-br ${PROJECT_GRADIENTS[colorIdx]}` : ''}`}>
+        {!imgFailed ? (
           <img
-            src={`${API_URL}${project.thumbnail_url}?v=${encodeURIComponent(project.updated_at)}`}
+            src={thumbnailUrl}
             alt={project.name}
             draggable={false}
             className="h-full w-full object-cover object-top rounded-t-xl"
@@ -174,7 +185,7 @@ export function ProjectCard({
           {project.name?.charAt(0)?.toUpperCase() ?? "U"}
         </div>
         <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-          <h3 className="text-sm font-medium text-foreground leading-tight line-clamp-1">{project.name}</h3>
+          <h3 className="text-sm font-medium text-foreground leading-snug break-words" title={project.name}>{project.name}</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] text-muted-foreground">{formatRelativeTime(project.updated_at)}</span>
             <span className={`inline-flex items-center rounded-full border px-1.5 py-0 text-[10px] font-medium ${statusStyle.className}`}>
