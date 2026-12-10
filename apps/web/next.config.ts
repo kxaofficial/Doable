@@ -95,6 +95,15 @@ return [
       // THIS origin, so proxy /sites/* through to the API instead of
       // letting the request fall into the app router (which 404s it).
       { source: '/sites/:path*', destination: `${apiOrigin}/sites/:path*` },
+      // Published apps call the platform data plane origin-relatively:
+      // the @doable/* SDKs default to same-origin fetches of
+      // /__doable/data/*, /__doable/ai/* and /__doable/connector-proxy/*.
+      // The Docker/Caddy topology proxies /__doable/* on the app origin
+      // to the API (see deployment/docker/Caddyfile); without the same
+      // leg here those calls land on this Next app, return its 404 HTML,
+      // and the published app hangs on a blank loading screen even
+      // though its files served fine.
+      { source: '/__doable/:path*', destination: `${apiOrigin}/__doable/:path*` },
     ];
   },
   async headers() {
@@ -230,6 +239,22 @@ return [
         headers: [
           { key: "Content-Security-Policy", value: strictCsp },
           ...baseSecurityHeaders,
+        ],
+      },
+      {
+        // Published sites are user-generated apps proxied from the API
+        // (see rewrites). The platform CSP above blocks their external
+        // images/fonts/CDNs; Caddy's file_server served them with no
+        // platform CSP. Listed after the catch-all so this
+        // Content-Security-Policy replaces the strict one for /sites/*
+        // only; the other security headers still apply.
+        source: "/sites/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; object-src 'none'",
+          },
         ],
       },
     ];
