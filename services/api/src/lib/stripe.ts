@@ -226,6 +226,117 @@ export async function cancelSubscription(subscriptionId: string): Promise<void> 
   await stripe.subscriptions.cancel(subscriptionId);
 }
 
+// ─── Subscription management (custom in-app billing page) ──
+// Used by the /billing/subscription, /billing/change-plan,
+// /billing/cancel-subscription, /billing/resume-subscription,
+// /billing/payment-method and /billing/invoices routes so the app can
+// manage subscriptions itself instead of sending users to the hosted
+// portal. None of these create or modify prices — plan changes only
+// ever reference the price IDs already configured on PLANS above.
+
+export async function retrieveSubscription(
+  subscriptionId: string
+): Promise<Stripe.Subscription> {
+  return stripe.subscriptions.retrieve(subscriptionId);
+}
+
+export async function changeSubscriptionPrice(opts: {
+  subscriptionId: string;
+  itemId: string;
+  priceId: string;
+}): Promise<Stripe.Subscription> {
+  return stripe.subscriptions.update(opts.subscriptionId, {
+    items: [{ id: opts.itemId, price: opts.priceId }],
+    // Prorate the difference so an upgrade charges (and a downgrade
+    // credits) only the unused remainder of the current period.
+    proration_behavior: "create_prorations",
+  });
+}
+
+export async function setSubscriptionCancelAtPeriodEnd(
+  subscriptionId: string,
+  cancelAtPeriodEnd: boolean
+): Promise<Stripe.Subscription> {
+  return stripe.subscriptions.update(subscriptionId, {
+    cancel_at_period_end: cancelAtPeriodEnd,
+  });
+}
+
+export interface CustomerInvoice {
+  id: string;
+  number: string | null;
+  description: string | null;
+  amountCents: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  hostedInvoiceUrl: string | null;
+  invoicePdf: string | null;
+}
+
+export async function listCustomerInvoices(
+  customerId: string,
+  limit = 24
+): Promise<CustomerInvoice[]> {
+  const list = await stripe.invoices.list({ customer: customerId, limit });
+  return list.data.map((inv) => ({
+    id: inv.id,
+    number: inv.number ?? null,
+    description: inv.description ?? null,
+    amountCents: inv.amount_paid || inv.amount_due || 0,
+    currency: inv.currency,
+    status: inv.status ?? "unknown",
+    createdAt: new Date(inv.created * 1000).toISOString(),
+    hostedInvoiceUrl: inv.hosted_invoice_url ?? null,
+    invoicePdf: inv.invoice_pdf ?? null,
+  }));
+}
+
+export interface CustomerPaymentMethod {
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+}
+
+export async function getCustomerDefaultPaymentMethod(
+  customerId: string
+): Promise<CustomerPaymentMethod | null> {
+  const customer = await stripe.customers.retrieve(customerId, {
+    expand: ["invoice_settings.default_payment_method"],
+  });
+  if (customer.deleted) return null;
+
+  const expanded = customer.invoice_settings?.default_payment_method;
+  if (expanded && typeof expanded !== "string" && expanded.card) {
+    return {
+      brand: expanded.card.brand,
+      last4: expanded.card.last4,
+      expMonth: expanded.card.exp_month,
+      expYear: expanded.card.exp_year,
+    };
+  }
+
+  // Fall back to the first card on file (subscriptions created through
+  // Checkout attach the card to the customer without always setting it
+  // as the invoice default).
+  const methods = await stripe.paymentMethods.list({
+    customer: customerId,
+    type: "card",
+    limit: 1,
+  });
+  const first = methods.data[0];
+  if (first?.card) {
+    return {
+      brand: first.card.brand,
+      last4: first.card.last4,
+      expMonth: first.card.exp_month,
+      expYear: first.card.exp_year,
+    };
+  }
+  return null;
+}
+
 // ─── Automatic Stripe setup (runs at startup) ──────────────
 // Creates or reuses the Pro and Business products, their four prices and the
 // billing webhook using only STRIPE_SECRET_KEY. In test mode it also archives
