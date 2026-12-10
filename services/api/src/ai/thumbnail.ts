@@ -5,7 +5,13 @@
  */
 
 import { sql } from "../db/index.js";
-import { getDevServerInternalUrl } from "../projects/dev-server.js";
+import {
+  getDevServerInternalUrl,
+  getDevServerInternalUrlWhenReady,
+  startDevServer,
+  stopDevServer,
+} from "../projects/dev-server.js";
+import { startingServers } from "../projects/dev-server-core.js";
 import { broadcastToRoom } from "./yjs-bridge.js";
 
 // Map of projectId → timestamp when capture started.
@@ -40,44 +46,125 @@ export function scheduleThumbnailCapture(projectId: string, delayMs = 3000): voi
 
   const previewUrl = `${internalUrl}/preview/${projectId}/`;
   setTimeout(() => {
-    import("../thumbnails/capture.js")
-      .then(({ captureProjectThumbnail }) =>
-        captureProjectThumbnail(projectId, previewUrl)
-      )
-      .then(async (filePath) => {
-        if (filePath) {
-          try {
-            const thumbnailUrl = `/thumbnails/${projectId}.png`;
-            await sql`UPDATE projects SET thumbnail_url = ${thumbnailUrl}, updated_at = NOW() WHERE id = ${projectId}`;
-            broadcastToRoom(projectId, {
-              type: "thumbnail:updated",
-              thumbnailUrl,
-            }).catch(() => {});
-          } catch (e) {
-            console.warn("[Thumbnail] Failed to save URL to DB:", e);
-          }
-        } else {
-          console.warn(`[Thumbnail] Capture returned null for ${projectId} — preview may have errors`);
-        }
-      })
-      .finally(() => captureInProgress.delete(projectId))
-      .catch((err) => console.warn(`[Thumbnail] Capture failed for ${projectId}:`, err));
+    captureAndPersistThumbnail(projectId, previewUrl)
+      .catch((err) => console.warn(`[Thumbnail] Capture failed for ${projectId}:`, err))
+      .finally(() => captureInProgress.delete(projectId));
   }, delayMs);
 }
 
+type CaptureOptions = {
+  retries?: number;
+  retryDelayMs?: number;
+  triggeredBy?: "auto" | "admin" | "regenerate";
+};
+
 /**
- * Periodic backfill: find projects whose dev server is currently running
- * but whose `thumbnail_url` is still NULL (i.e. the original
- * `scheduleThumbnailCapture` call after chat completion either fired
- * before the Puppeteer Chrome libs were installed, or hit a transient
- * Chrome launch error). Re-schedule a capture for each — `scheduleThumbnailCapture`'s
- * own per-project debounce prevents duplicate work. Caps at 10 projects
- * per sweep so a backlog can't stall the API event loop.
+ * Capture a project's thumbnail from an already-known preview URL and,
+ * on success, persist `thumbnail_url` and notify the project room.
+ * Never throws — returns false when the capture itself fails. A failed
+ * DB save only warns (the PNG exists; the next capture re-saves the URL).
+ */
+async function captureAndPersistThumbnail(
+  projectId: string,
+  previewUrl: string,
+  opts?: CaptureOptions,
+): Promise<boolean> {
+  let filePath: string | null;
+  try {
+    const { captureProjectThumbnail } = await import("../thumbnails/capture.js");
+    filePath = await captureProjectThumbnail(projectId, previewUrl, opts);
+  } catch (err) {
+    console.warn(`[Thumbnail] Capture failed for ${projectId}:`, err);
+    return false;
+  }
+
+  if (!filePath) {
+    console.warn(`[Thumbnail] Capture returned null for ${projectId} — preview may have errors`);
+    return false;
+  }
+
+  try {
+    const thumbnailUrl = `/thumbnails/${projectId}.png`;
+    await sql`UPDATE projects SET thumbnail_url = ${thumbnailUrl}, updated_at = NOW() WHERE id = ${projectId}`;
+    broadcastToRoom(projectId, {
+      type: "thumbnail:updated",
+      thumbnailUrl,
+    }).catch(() => {});
+  } catch (e) {
+    console.warn("[Thumbnail] Failed to save URL to DB:", e);
+  }
+  return true;
+}
+
+/**
+ * Capture a project's thumbnail even when its dev server is stopped —
+ * the case for every idle project, which the running-only paths
+ * (`scheduleThumbnailCapture`, the old backfill gate) could never heal.
  *
- * Without this, projects that completed during a Chrome outage stayed
- * blank forever — the only recovery path was a manual admin call to
- * `POST /api/thumbnails/<projectId>/regenerate`. Now any project with
- * a live dev server self-heals within one sweep window.
+ * If the server isn't running, start it (unless a start is already in
+ * flight — e.g. the editor is opening the project — in which case just
+ * await that start), capture, and stop the server again ONLY if this
+ * call started it. A server that was already running, or whose start
+ * was already in flight, is left exactly as found.
+ *
+ * Never throws: a failed start or capture warns and returns false,
+ * leaving `thumbnail_url` NULL so the next backfill sweep retries.
+ */
+export async function captureThumbnailEnsuringServer(
+  projectId: string,
+  opts?: CaptureOptions,
+): Promise<boolean> {
+  let internalUrl = getDevServerInternalUrl(projectId);
+  let startedByUs = false;
+
+  if (!internalUrl) {
+    // Claim ownership only if no start was already in flight, so we
+    // never stop a server another caller (e.g. the editor) just started.
+    const startAlreadyInFlight = startingServers.has(projectId);
+    try {
+      await startDevServer(projectId);
+    } catch (err) {
+      console.warn(`[Thumbnail] Could not start dev server for ${projectId}:`, err);
+      return false;
+    }
+    startedByUs = !startAlreadyInFlight;
+    internalUrl = await getDevServerInternalUrlWhenReady(projectId);
+  }
+
+  try {
+    if (!internalUrl) {
+      console.warn(`[Thumbnail] Dev server for ${projectId} did not become ready — skipping capture`);
+      return false;
+    }
+    return await captureAndPersistThumbnail(
+      projectId,
+      `${internalUrl}/preview/${projectId}/`,
+      opts,
+    );
+  } catch (err) {
+    console.warn(`[Thumbnail] Capture failed for ${projectId}:`, err);
+    return false;
+  } finally {
+    if (startedByUs) {
+      await stopDevServer(projectId).catch(() => {});
+    }
+  }
+}
+
+/**
+ * Periodic backfill: find projects whose `thumbnail_url` is still NULL
+ * (i.e. the original `scheduleThumbnailCapture` call after chat completion
+ * either fired before the Puppeteer Chrome libs were installed, or hit a
+ * transient Chrome launch error) and capture each one via
+ * `captureThumbnailEnsuringServer` — which starts the project's dev
+ * server when it isn't running, so idle projects heal too instead of
+ * being skipped forever. Caps at 10 projects per sweep so a backlog
+ * can't stall the API event loop.
+ *
+ * Captures run strictly sequentially (awaited in the loop): each one may
+ * spin up an ephemeral dev server plus a Chrome capture, and running two
+ * at once is a memory risk in the API container. A failed capture leaves
+ * `thumbnail_url` NULL, so the next sweep retries it.
  */
 export async function backfillMissingThumbnails(maxPerSweep = 10): Promise<number> {
   try {
@@ -88,17 +175,17 @@ export async function backfillMissingThumbnails(maxPerSweep = 10): Promise<numbe
       ORDER BY updated_at DESC
       LIMIT ${maxPerSweep * 4}
     `;
-    let scheduled = 0;
+    let attempted = 0;
+    let captured = 0;
     for (const { id } of rows) {
-      if (scheduled >= maxPerSweep) break;
-      if (!getDevServerInternalUrl(id)) continue;
-      scheduleThumbnailCapture(id, 1000);
-      scheduled++;
+      if (attempted >= maxPerSweep) break;
+      attempted++;
+      if (await captureThumbnailEnsuringServer(id)) captured++;
     }
-    if (scheduled > 0) {
-      console.log(`[Thumbnail] backfill sweep scheduled ${scheduled} captures`);
+    if (attempted > 0) {
+      console.log(`[Thumbnail] backfill sweep attempted ${attempted} captures, ${captured} succeeded`);
     }
-    return scheduled;
+    return captured;
   } catch (err) {
     console.warn("[Thumbnail] backfill sweep failed:", err);
     return 0;
