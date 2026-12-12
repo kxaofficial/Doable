@@ -183,10 +183,14 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* List View */}
+        {/* List View — the table wrapper below uses overflow-x-auto +
+            min-w: on a phone the 6 columns cannot compress into ~390px
+            without clipping names/actions, so the table keeps readable
+            column widths and swipes sideways instead (the grid view
+            remains the touch-first default). */}
         {!d.isLoading && d.activeTab !== "templates" && d.viewMode === "list" && d.displayProjects.length > 0 && (
-          <div className="overflow-hidden rounded-xl border border-border">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full min-w-[600px] text-sm">
               <thead className="bg-card">
                 <tr className="border-b border-border">
                   <th className="w-10 px-3 py-3" />
