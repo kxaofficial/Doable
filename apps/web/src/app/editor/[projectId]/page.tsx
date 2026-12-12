@@ -2034,6 +2034,31 @@ function EditorPageInner() {
       /* storage unavailable */
     }
   }, [splitPos]);
+  // ── Phone layout (<768px, Tailwind `md`) ─────────────────────
+  // The desktop editor is a resizable side-by-side split (chat 35% /
+  // preview 65%). On a phone that split cannot work: 35% of 390px is a
+  // ~137px chat column, so messages and build cards clip mid-word, the
+  // composer crushes into a stack of 28px targets, and the preview
+  // degenerates into a near-empty status pane. Native builder apps
+  // (Lovable / Bolt on mobile) solve this by showing ONE full-width pane
+  // at a time — chat OR preview OR code OR a panel — switched from the
+  // top-bar view toggle. This flag drives that single-pane routing
+  // below; at ≥768px nothing changes.
+  const [isPhoneLayout, setIsPhoneLayout] = useState<boolean>(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 767px)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onChange = (e: MediaQueryListEvent) => setIsPhoneLayout(e.matches);
+    setIsPhoneLayout(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  // Code view on phones: the file explorer becomes a drawer over the
+  // code instead of squeezing tree + code into the same narrow width.
+  const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
     new Set<string>()
@@ -4540,7 +4565,11 @@ function EditorPageInner() {
           <button
             onClick={() => {
               if (isFolder) toggleFolder(node.path);
-              else openFileInTab(node.path);
+              else {
+                openFileInTab(node.path);
+                // Phone: opening a file dismisses the explorer drawer.
+                setMobileExplorerOpen(false);
+              }
             }}
             className={`flex w-full items-center gap-1.5 px-2 py-1 text-left text-[13px] hover:bg-accent transition-colors ${
               isSelected && !isFolder
@@ -4886,6 +4915,16 @@ function EditorPageInner() {
   const showChat = showSidebar && (activeTab === "chat" || activeTab === "preview" || isPanelView || isDesignMode);
   const showCode = activeTab === "code";
   const showPreview = ((activeTab === "preview" || activeTab === "chat") && !isPanelView) || isDesignMode;
+  // Phone single-pane routing (see isPhoneLayout): on a phone exactly one
+  // pane renders at a time. Chat shows for the chat/design tabs, Preview
+  // shows for the preview tab — or whenever the sidebar is toggled off, so
+  // the screen is never blank — and panel views take the full width alone.
+  // At ≥768px these reduce to showChat / showPreview exactly.
+  const renderChat =
+    showChat &&
+    (!isPhoneLayout || (!isPanelView && (activeTab === "chat" || isDesignMode)));
+  const renderPreview =
+    showPreview && (!isPhoneLayout || activeTab === "preview" || !showChat);
 
   // White-flash mask control: whenever the preview pane (re)appears with a
   // URL — Code→Preview switch remounts the panel and creates a fresh iframe,
@@ -5216,7 +5255,10 @@ function EditorPageInner() {
       onRemoteStatus={handleRemoteStatus}
       onRemoteError={handleRemoteError}
     />
-    <div className="flex h-screen flex-col bg-card text-foreground">
+    {/* h-dvh, not h-screen: on mobile browsers 100vh includes the strip
+        under the collapsing URL bar, which pushes the composer off the
+        visible area; dvh tracks the actually-visible height. */}
+    <div className="flex h-dvh flex-col bg-card text-foreground">
       {/* ─── Top Bar ──────────────────────────────────────────── */}
       <header className="flex h-12 flex-shrink-0 items-center justify-between border-b border-border bg-card px-2 md:px-3">
         {/* Left: Logo + Back arrow + Project name with dropdown */}
@@ -5330,7 +5372,7 @@ function EditorPageInner() {
                 className={`flex items-center justify-center text-[13px] font-medium transition-all rounded-md ${
                   isActive
                     ? "gap-1.5 bg-brand-500/15 text-brand-700 dark:text-brand-400 px-2.5 py-1"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent p-1.5"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent p-1.5 max-md:p-2.5"
                 }`}
                 title={label}
               >
@@ -5353,7 +5395,7 @@ function EditorPageInner() {
                 className={`flex items-center justify-center text-[13px] font-medium transition-all rounded-md ${
                   isActive
                     ? "gap-1.5 bg-brand-500/15 text-brand-700 dark:text-brand-400 px-2.5 py-1"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent p-1.5"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent p-1.5 max-md:p-2.5"
                 }`}
                 title={item.label}
               >
@@ -5368,7 +5410,7 @@ function EditorPageInner() {
           <div className="relative" ref={moreMenuRef}>
             <button
               onClick={() => setShowMoreMenu((v) => !v)}
-              className={`flex items-center justify-center text-[13px] font-medium transition-all rounded-md p-1.5 ${
+              className={`flex items-center justify-center text-[13px] font-medium transition-all rounded-md p-1.5 max-md:p-2.5 ${
                 showMoreMenu
                   ? "bg-brand-500/15 text-brand-700 dark:text-brand-400"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -5475,8 +5517,10 @@ function EditorPageInner() {
           </div>
         </div>
 
-        {/* Compact preview device-width switch — always reachable, incl. phones */}
-        <div className="flex items-center rounded-full bg-muted border border-border p-0.5 lg:hidden">
+        {/* Compact preview device-width switch — tablets only. On phones
+            the preview is a full-width pane of its own, so a device-width
+            switcher has nothing to act on and only eats top-bar room. */}
+        <div className="hidden items-center rounded-full bg-muted border border-border p-0.5 md:flex lg:hidden">
           {([
             { mode: "desktop" as DeviceMode, Icon: Monitor, label: "Desktop" },
             { mode: "tablet" as DeviceMode, Icon: Tablet, label: "Tablet (768px)" },
@@ -5616,7 +5660,11 @@ function EditorPageInner() {
             <UserPlus className="h-4 w-4" />
             <span className="hidden lg:inline">Share</span>
           </button>
-          {/* GitHub sync button with status */}
+          {/* GitHub sync button with status — hidden on phones (the top
+              bar cannot fit it next to the view toggle; sync remains
+              reachable from project settings). `md:contents` removes the
+              wrapper box entirely at ≥768px, so desktop is unchanged. */}
+          <span className="hidden md:contents">
           <GitHubButton
             status={github.status}
             pushing={github.pushing}
@@ -5628,6 +5676,7 @@ function EditorPageInner() {
             error={github.error}
             onClearError={() => github.clearError()}
           />
+          </span>
           {/* Upgrade */}
           <button
             onClick={() => router.push("/billing")}
@@ -5651,19 +5700,53 @@ function EditorPageInner() {
         </div>
       </header>
 
+      {/* ─── Phone build-status bar ──────────────────────────── */}
+      {/* On phones the live build state gets a persistent slim bar under
+          the top bar — spinner, current step, elapsed time — the way a
+          native app surfaces progress. The desktop layout communicates
+          this through the side-by-side preview pane; on a phone that
+          pane is a separate view, so without this bar the user cannot
+          see what the bot is doing while they watch the chat. */}
+      {isPhoneLayout &&
+        (isStreaming ||
+          scaffoldStatus === "scaffolding" ||
+          scaffoldStatus === "starting") && (
+          <div className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border bg-muted px-3">
+            <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-brand-700 dark:text-brand-400" />
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+              {liveStatus ||
+                scaffoldProgressMsg ||
+                (scaffoldStatus === "scaffolding"
+                  ? "Setting up workspace…"
+                  : scaffoldStatus === "starting"
+                    ? "Starting preview…"
+                    : "Building…")}
+            </span>
+            {isStreaming && chatElapsedSec > 0 && (
+              <span className="flex-shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                {chatElapsedSec}s
+              </span>
+            )}
+          </div>
+        )}
+
       {/* ─── Main Content ─────────────────────────────────────── */}
       <div ref={containerRef} className="flex flex-1 overflow-hidden">
         {/* ─── Chat Panel ───────────────────────────────────── */}
-        {showChat && (
+        {renderChat && (
           <div
             className="flex min-w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card"
-            style={{
-              width: (showPreview || isPanelView) ? `${splitPos}%` : "100%",
-              minWidth: (showPreview || isPanelView) ? "64px" : undefined,
-              maxWidth: (showPreview || isPanelView)
-                ? "calc(100% - 56px)"
-                : undefined,
-            }}
+            style={
+              isPhoneLayout
+                ? { width: "100%" }
+                : {
+                    width: (showPreview || isPanelView) ? `${splitPos}%` : "100%",
+                    minWidth: (showPreview || isPanelView) ? "64px" : undefined,
+                    maxWidth: (showPreview || isPanelView)
+                      ? "calc(100% - 56px)"
+                      : undefined,
+                  }
+            }
           >
             {/* ─── Design Mode: Show DesignPanel ─────────────── */}
             {isDesignMode ? (
@@ -5691,7 +5774,7 @@ function EditorPageInner() {
             ) : (
             <>
             {/* Messages */}
-            <div ref={chatScrollRef} onScroll={handleChatScroll} className="flex-1 min-w-0 overflow-y-auto px-4 pt-4 pb-8 space-y-4 scrollbar-thin flex flex-col">
+            <div ref={chatScrollRef} onScroll={handleChatScroll} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-8 space-y-4 scrollbar-thin flex flex-col">
               <div className="flex-1" />
               {messages.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-full text-center px-6">
@@ -5749,7 +5832,7 @@ function EditorPageInner() {
               {messages.map((msg, msgIdx) => {
                 if (msg.hidden) return null;
                 return (
-                <div key={msg.id} className="group">
+                <div key={msg.id} className="group min-w-0">
                   {msg.role === "user" ? (
                     msg.senderInfo?.isRemote ? (
                       /* ── Remote collaborator message: left-aligned with user color ── */
@@ -6008,7 +6091,7 @@ function EditorPageInner() {
                               };
                               if (!msg.isStreaming && allActions.length === 0) return null;
                               return (
-                              <div data-testid="streaming-orb-card" className="relative mt-4 mb-4 overflow-hidden rounded-2xl border border-border bg-card/70 backdrop-blur-md p-5 shadow-[0_0_40px_rgba(0,0,0,0.5)] max-w-sm ml-auto mr-auto">
+                              <div data-testid="streaming-orb-card" className="relative mt-4 mb-4 w-full min-w-0 overflow-hidden rounded-2xl border border-border bg-card/70 backdrop-blur-md p-5 shadow-[0_0_40px_rgba(0,0,0,0.5)] max-w-sm ml-auto mr-auto">
                                 <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-brand-600/10 to-transparent pointer-events-none" />
                                 <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-brand-500/20 blur-[60px] pointer-events-none rounded-full" />
                                 
@@ -6075,7 +6158,7 @@ function EditorPageInner() {
                                                <Check className="h-3 w-3 text-brand-400" />
                                              )}
                                           </div>
-                                          <span className="text-[11px] font-medium truncate text-foreground flex-1">
+                                          <span className="min-w-0 text-[11px] font-medium truncate text-foreground flex-1">
                                             {formatDescription(action)}
                                           </span>
                                         </div>
@@ -6478,7 +6561,7 @@ function EditorPageInner() {
               <div className="flex justify-center px-4 -mb-1">
                 <button
                   onClick={handleStopStreaming}
-                  className="flex items-center gap-2 rounded-full border border-border bg-secondary px-4 py-2 text-[13px] font-medium text-foreground shadow-lg shadow-md hover:bg-accent hover:border-border transition-all backdrop-blur-sm"
+                  className="flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-secondary px-4 py-2 text-[13px] font-medium text-foreground shadow-lg shadow-md hover:bg-accent hover:border-border transition-all backdrop-blur-sm"
                 >
                   <Square className="h-3 w-3 fill-current" />
                   Stop Kxai bot
@@ -6582,7 +6665,7 @@ function EditorPageInner() {
                       placeholder={inputValue.length > 0 ? "" : "Ask Kxai bot..."}
                       rows={1}
                       disabled={isStreaming}
-                      className="w-full max-h-[40vh] min-h-[48px] resize-none bg-transparent px-4 py-3.5 text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 outline-none disabled:opacity-50"
+                      className="w-full max-h-[40vh] min-h-[48px] resize-none bg-transparent px-4 py-3.5 text-[16px] md:text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 outline-none disabled:opacity-50"
                     />
 
                     {/* Bottom toolbar row */}
@@ -6592,7 +6675,7 @@ function EditorPageInner() {
                         {/* + button (rounded-full) */}
                         <button
                           onClick={fileAttachments.openFilePicker}
-                          className="shrink-0 relative flex h-7 w-7 items-center justify-center rounded-full border border-border bg-accent text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-200"
+                          className="shrink-0 relative flex h-7 w-7 max-md:h-10 max-md:w-10 items-center justify-center rounded-full border border-border bg-accent text-muted-foreground hover:bg-accent hover:text-foreground transition-all duration-200"
                           title="Attach file (images, text, code, PDF)"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -6616,7 +6699,7 @@ function EditorPageInner() {
                         <div className="shrink-0 flex items-center rounded-full bg-muted border border-border p-0.5">
                           <button
                             onClick={() => setChatMode("plan")}
-                            className={`flex items-center gap-1 px-2.5 h-6 rounded-full text-[10px] sm:text-[11px] font-medium transition-all ${
+                            className={`flex items-center gap-1 px-2.5 h-6 max-md:h-9 rounded-full text-[10px] sm:text-[11px] font-medium transition-all ${
                               chatMode === "plan"
                                 ? "bg-brand-500/20 text-brand-700 dark:text-brand-300 shadow-[0_0_10px_rgba(168,85,247,0.1)]"
                                 : "text-muted-foreground hover:text-foreground"
@@ -6628,7 +6711,7 @@ function EditorPageInner() {
                           </button>
                           <button
                             onClick={() => setChatMode("agent")}
-                            className={`flex items-center gap-1 px-2.5 h-6 rounded-full text-[10px] sm:text-[11px] font-medium transition-all ${
+                            className={`flex items-center gap-1 px-2.5 h-6 max-md:h-9 rounded-full text-[10px] sm:text-[11px] font-medium transition-all ${
                               chatMode === "agent"
                                 ? "bg-brand-500/20 text-brand-700 dark:text-brand-300 shadow-[0_0_10px_rgba(168,85,247,0.1)]"
                                 : "text-muted-foreground hover:text-foreground"
@@ -6643,7 +6726,7 @@ function EditorPageInner() {
                         {/* Design View Toggle */}
                         <button
                           onClick={() => setActiveTab("design")}
-                          className={`shrink-0 flex items-center gap-1.5 rounded-full border h-7 w-7 @[26rem]:w-auto @[26rem]:px-2 justify-center text-[10px] sm:text-[11px] font-medium transition-all ${
+                          className={`shrink-0 flex items-center gap-1.5 rounded-full border h-7 w-7 max-md:h-10 @[26rem]:w-auto @[26rem]:px-2 justify-center text-[10px] sm:text-[11px] font-medium transition-all ${
                             isDesignMode
                               ? "border-brand-500/50 bg-brand-500/10 text-brand-700 dark:text-brand-300"
                               : "border-border bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -6676,7 +6759,7 @@ function EditorPageInner() {
                         {speechRecognition.isSupported && (
                           <button
                             onClick={speechRecognition.toggle}
-                            className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                            className={`flex h-7 w-7 max-md:h-10 max-md:w-10 items-center justify-center rounded-full transition-colors ${
                               speechRecognition.isListening
                                 ? "text-red-400 bg-red-500/10 border border-red-500/20 animate-pulse"
                                 : "text-muted-foreground hover:text-foreground hover:bg-accent border border-transparent"
@@ -6691,7 +6774,7 @@ function EditorPageInner() {
                         {isStreaming ? (
                           <button
                             onClick={handleStopStreaming}
-                            className="flex h-7 items-center gap-1.5 rounded-full bg-red-500/10 border border-red-500/20 px-2.5 text-red-500 hover:bg-red-500/20 transition-colors shadow-sm"
+                            className="flex h-7 max-md:h-10 items-center gap-1.5 rounded-full bg-red-500/10 border border-red-500/20 px-2.5 text-red-500 hover:bg-red-500/20 transition-colors shadow-sm"
                             title="Stop generation"
                           >
                             <Square className="h-3 w-3 fill-current" />
@@ -6701,7 +6784,7 @@ function EditorPageInner() {
                           <button
                             onClick={handleSend}
                             disabled={!inputValue.trim() && fileAttachments.attachments.length === 0}
-                            className="group flex h-7 w-7 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-full bg-brand-500 border border-brand-500/20 text-white shadow-md hover:bg-brand-400 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            className="group flex h-7 max-md:h-10 w-7 max-sm:w-10 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-full bg-brand-500 border border-brand-500/20 text-white shadow-md hover:bg-brand-400 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                           >
                             <span className="hidden sm:inline text-[10px] sm:text-[11px] font-medium tracking-wide">Send</span>
                             <ArrowUp className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5" />
@@ -6711,7 +6794,9 @@ function EditorPageInner() {
                     </div>
                   </div>
                   
-                  <div className="mt-2 text-center text-[10px] text-muted-foreground/60 font-medium tracking-wide">
+                  {/* Keyboard hint — meaningless on touch devices, where
+                      Enter simply sends; native apps don't show it. */}
+                  <div className="mt-2 hidden text-center text-[10px] text-muted-foreground/60 font-medium tracking-wide md:block">
                     Shift + Enter for new line
                   </div>
                 </div>
@@ -6737,9 +6822,19 @@ function EditorPageInner() {
 
         {/* ─── Code Panel ───────────────────────────────────── */}
         {showCode && (
-          <div className="flex flex-1 overflow-hidden bg-card">
-            {/* File tree sidebar */}
-            <div className="w-56 flex-shrink-0 overflow-y-auto border-r border-border bg-card py-2">
+          <div className="relative flex flex-1 overflow-hidden bg-card">
+            {/* File tree sidebar — on phones this is a full-width picker
+                until a file is open, then a slide-over drawer (see the
+                "Files" button in the tab bar), never a squeezed split. */}
+            <div
+              className={`flex-shrink-0 overflow-y-auto border-r border-border bg-card py-2 ${
+                isPhoneLayout && !selectedFile
+                  ? "w-full"
+                  : isPhoneLayout && !mobileExplorerOpen
+                    ? "hidden"
+                    : "w-56"
+              } ${isPhoneLayout && mobileExplorerOpen ? "absolute inset-y-0 left-0 z-30 shadow-2xl" : ""}`}
+            >
               <div className="mb-1 px-3 flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Explorer
@@ -6785,6 +6880,16 @@ function EditorPageInner() {
             <div className="flex flex-1 flex-col overflow-hidden">
               {/* Multi-tab bar */}
               <div className="flex h-9 items-center overflow-x-auto border-b border-border bg-background">
+                {/* Phone: reopen the explorer drawer */}
+                {isPhoneLayout && selectedFile && !mobileExplorerOpen && (
+                  <button
+                    onClick={() => setMobileExplorerOpen(true)}
+                    className="flex h-full flex-shrink-0 items-center gap-1.5 border-r border-border px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5" />
+                    Files
+                  </button>
+                )}
                 {openFileTabs.length > 0 ? (
                   openFileTabs.map((tab) => {
                     const isActiveTab = tab.path === selectedFile;
@@ -6931,7 +7036,7 @@ function EditorPageInner() {
         )}
 
         {/* ─── Resize Handle ────────────────────────────────── */}
-        {showChat && (showPreview || isPanelView) && (
+        {!isPhoneLayout && showChat && (showPreview || isPanelView) && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -6953,7 +7058,7 @@ function EditorPageInner() {
         )}
 
         {/* ─── Preview Panel ────────────────────────────────── */}
-        {showPreview && !showCode && (
+        {renderPreview && !showCode && (
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card">
             {/* Preview iframe or loading state */}
             <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-background p-2">
@@ -6964,9 +7069,9 @@ function EditorPageInner() {
                   ref={previewContainerRef}
                   className={`relative h-full overflow-hidden bg-background transition-all duration-300 ${
                     deviceMode === "mobile"
-                      ? "w-[375px] rounded-[24px] shadow-2xl shadow-md"
+                      ? "w-full max-w-[375px] rounded-[24px] shadow-2xl shadow-md"
                       : deviceMode === "tablet"
-                        ? "w-[768px] rounded-2xl shadow-xl shadow-md"
+                        ? "w-full max-w-[768px] rounded-2xl shadow-xl shadow-md"
                         : "w-full rounded-2xl"
                   }`}
                   style={
@@ -7094,6 +7199,20 @@ function EditorPageInner() {
                       <p className="text-xs text-neutral-400 max-w-[260px] text-center">
                         {liveStatus || scaffoldProgressMsg || (scaffoldStatus !== "ready" ? "Installing dependencies" : "AI is writing code")}
                       </p>
+                      {/* Secondary detail + elapsed time, so the overlay
+                          reads as a real progress state (what is happening
+                          and how long it has been running) instead of a
+                          lone spinner in an empty pane. */}
+                      {scaffoldProgressMsg && liveStatus && scaffoldProgressMsg !== liveStatus && (
+                        <p className="mt-1 max-w-[280px] text-center text-[11px] text-neutral-500">
+                          {scaffoldProgressMsg}
+                        </p>
+                      )}
+                      {chatElapsedSec > 0 && (
+                        <p className="mt-1.5 font-mono text-[11px] tabular-nums text-neutral-500">
+                          {chatElapsedSec}s elapsed
+                        </p>
+                      )}
                     </div>
                   )}
                   {isDesignMode && (
