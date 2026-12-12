@@ -30,6 +30,7 @@ import { vector } from "@electric-sql/pglite/vector";
 
 import { encodeFrame, parseFrames, FrameError } from "./ipc.js";
 import { classifyForQuery, classifyForExec, DEFAULT_EXTENSION_ALLOWLIST } from "./sql-classifier.js";
+import { translateQuestionPlaceholders } from "./placeholder-translate.js";
 import type {
   WorkerRequest,
   WorkerResponse,
@@ -287,7 +288,13 @@ async function runQuery(
   req: WorkerRequest,
   send: (r: WorkerResponse) => void,
 ): Promise<void> {
-  const sql = req.sql ?? "";
+  const params = Array.isArray(req.params) ? req.params : [];
+  // Dialect shim: generated apps sometimes emit SQLite/MySQL-style `?`
+  // placeholders, which Postgres rejects at parse time. Translate to $n at
+  // this choke point — ONLY when the statement is unambiguously in the `?`
+  // dialect (see placeholder-translate.ts for the exact guardrails);
+  // anything else passes through byte-for-byte.
+  const sql = translateQuestionPlaceholders(req.sql ?? "", params.length);
   const verdict = classifyForQuery(sql, { extensionAllowlist: args.extensionAllowlist });
   if (!verdict.ok) {
     send({ id: req.id, ok: false, error: { code: mapClassifyCode(verdict.code), message: verdict.reason ?? "statement not allowed on query" } });
@@ -296,7 +303,6 @@ async function runQuery(
 
   const rowCap = Number.isFinite(req.row_cap) && (req.row_cap as number) > 0 ? Math.floor(req.row_cap as number) : args.rowCap;
   const timeoutMs = Number.isFinite(req.timeout_ms) && (req.timeout_ms as number) > 0 ? Math.floor(req.timeout_ms as number) : args.queryTimeoutMs;
-  const params = Array.isArray(req.params) ? req.params : [];
   const isSelect = verdict.statementType === "SELECT";
 
   // Admin/elevated read (app-auth admin dashboards): the API has already verified
