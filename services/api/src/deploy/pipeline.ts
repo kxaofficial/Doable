@@ -9,6 +9,7 @@ import {
   parseDnsMode,
 } from "@doable/db";
 import { runBuild, type BuildLogCallback, type BuildErrorCode } from "./builder.js";
+import { checkSchemaGate, SchemaTablesMissingError } from "./schema-gate.js";
 import type { DeployAdapter } from "./adapter.js";
 import {
   DoableCloudAdapter,
@@ -88,7 +89,8 @@ export interface PipelineInput {
  */
 export type PipelineErrorCode =
   | BuildErrorCode
-  | "sites_dir_unwritable";
+  | "sites_dir_unwritable"
+  | "schema_tables_missing";
 
 export interface PipelineResult {
   deploymentId: string;
@@ -309,6 +311,42 @@ export async function runPipeline(
         error: buildResult.error,
         errorCode: buildResult.errorCode,
       };
+    }
+
+    // ── 3a2. Schema gate ─────────────────────────────────
+    // A generated app whose code queries tables that were never created
+    // (build-time data.migrate skipped) is broken by construction — every
+    // runtime data call fails. Refuse to publish it and say exactly which
+    // tables are missing instead of shipping a silent breakage. No-op for
+    // apps that don't use the data SDK; fails open if introspection is
+    // unavailable (see deploy/schema-gate.ts).
+    const gate = await checkSchemaGate(projectId, projectDir);
+    if (gate.missing.length > 0) {
+      const gateError = new SchemaTablesMissingError(gate.missing);
+      onBuildLog?.(`Schema check failed: ${gateError.message}\n`);
+      await deployments.updateStatus(deployment.id, "failed", {
+        buildLog: buildResult.log,
+        errorMessage: gateError.message,
+        buildTimeMs,
+      });
+      return {
+        deploymentId: deployment.id,
+        url: "",
+        status: "failed",
+        buildLog: buildResult.log,
+        buildTimeMs,
+        deployTimeMs: 0,
+        durationMs: Date.now() - pipelineStart,
+        error: gateError.message,
+        errorCode: "schema_tables_missing",
+      };
+    }
+    if (gate.referenced.length > 0) {
+      onBuildLog?.(
+        gate.skipped
+          ? "Schema check skipped (database introspection unavailable).\n"
+          : `Schema check passed (${gate.referenced.length} table(s) verified).\n`,
+      );
     }
 
     // ── 3b. (Token injection moved to 4a, AFTER the adapter copy.) ───
